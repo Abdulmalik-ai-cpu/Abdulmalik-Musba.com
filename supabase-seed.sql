@@ -3,6 +3,9 @@
 -- Mirrors prisma/seed.ts. Run AFTER supabase-schema.sql, in the Supabase
 -- SQL Editor, against the SAME database.
 --
+-- Safe to run repeatedly: every statement only inserts what is missing, so a
+-- second run is a no-op (it never duplicates navigation items or the admin).
+--
 -- BEFORE RUNNING: replace  <<<CHOOSE-A-STRONG-PASSWORD>>>  below with the
 -- password you want to log in with. It is hashed by PostgreSQL's bcrypt
 -- (pgcrypto `crypt(..., gen_salt('bf', 12))`) and only the hash is stored.
@@ -39,7 +42,8 @@ VALUES (
 )
 ON CONFLICT ("id") DO NOTHING;
 
--- 3. Default navigation (only when the table is empty, like the seed script)
+-- 3. Default navigation (inserts only the hrefs that are missing, so re-running
+--    never duplicates rows and hand-edited labels are preserved)
 INSERT INTO "NavItem" ("id","label","href","order","visible","isExternal","updatedAt")
 SELECT gen_random_uuid()::text, v.label, v.href, v.ord, true, false, now()
 FROM (VALUES
@@ -55,7 +59,7 @@ FROM (VALUES
   ('Articles','/articles',9),
   ('Contact','/contact',10)
 ) AS v(label, href, ord)
-WHERE NOT EXISTS (SELECT 1 FROM "NavItem");
+WHERE NOT EXISTS (SELECT 1 FROM "NavItem" n WHERE n."href" = v.href);
 
 -- 4. The single Super Admin (§6). Inserted only when none exists yet, so
 --    re-running this block can never create a second SUPER_ADMIN. The partial
@@ -68,7 +72,8 @@ SELECT
   'SUPER_ADMIN',
   crypt('<<<CHOOSE-A-STRONG-PASSWORD>>>', gen_salt('bf', 12)),
   now()
-WHERE NOT EXISTS (SELECT 1 FROM "AdminUser" WHERE "role" = 'SUPER_ADMIN');
+WHERE NOT EXISTS (SELECT 1 FROM "AdminUser" WHERE "role" = 'SUPER_ADMIN')
+  AND NOT EXISTS (SELECT 1 FROM "AdminUser" WHERE "email" = 'admin@abdulmalik-musba.com');
 
 COMMIT;
 

@@ -1,9 +1,27 @@
 import 'dotenv/config';
-import { PrismaClient, PublishStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { hash } from 'bcryptjs';
 
 const prisma = new PrismaClient();
+
+// `pnpm db:seed -- --reset` wipes every table first, giving a deterministic
+// rebuild of the system configuration plus a freshly generated admin password.
+const RESET = process.argv.includes('--reset');
+
+const DEFAULT_NAV_ITEMS = [
+  { label: 'Home', href: '/', order: 0 },
+  { label: 'About', href: '/about', order: 1 },
+  { label: 'Education', href: '/education', order: 2 },
+  { label: 'Experience', href: '/experience', order: 3 },
+  { label: 'Research', href: '/research', order: 4 },
+  { label: 'Projects', href: '/projects', order: 5 },
+  { label: 'Publications', href: '/publications', order: 6 },
+  { label: 'Skills', href: '/skills', order: 7 },
+  { label: 'Achievements', href: '/achievements', order: 8 },
+  { label: 'Articles', href: '/articles', order: 9 },
+  { label: 'Contact', href: '/contact', order: 10 },
+];
 
 /**
  * Generate a strong random password that satisfies the login schema
@@ -21,11 +39,39 @@ function generatePassword(length = 24): string {
 }
 
 /**
+ * Empty every table in the public schema except Prisma's migration history.
+ * TRUNCATE ... CASCADE resolves the foreign-key graph in one statement, so the
+ * table order does not matter.
+ */
+async function truncateAll(): Promise<void> {
+  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename
+    FROM pg_tables
+    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+  `;
+  if (tables.length === 0) {
+    return;
+  }
+  const list = tables
+    .map(({ tablename }) => `"public"."${tablename.replace(/"/g, '""')}"`)
+    .join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  console.log(`Reset: truncated ${tables.length} tables.`);
+}
+
+/**
  * Seed script — only system configuration and taxonomy defaults.
  * Per the master prompt (§140.39), never seed fake professional history into production.
  * The Super Admin must populate real identity/portfolio content through the Admin Portal.
+ *
+ * Re-runnable by design: every step inserts only what is missing, so running it
+ * any number of times converges on the same state and never duplicates rows.
  */
 async function main() {
+  if (RESET) {
+    await truncateAll();
+  }
+
   // Bootstrap default site settings.
   const existing = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
   if (!existing) {
@@ -56,24 +102,15 @@ async function main() {
   }
 
   // Bootstrap default navigation (mirrors the public-site information architecture).
-  const navCount = await prisma.navItem.count();
-  if (navCount === 0) {
-    await prisma.navItem.createMany({
-      data: [
-        { label: 'Home', href: '/', order: 0 },
-        { label: 'About', href: '/about', order: 1 },
-        { label: 'Education', href: '/education', order: 2 },
-        { label: 'Experience', href: '/experience', order: 3 },
-        { label: 'Research', href: '/research', order: 4 },
-        { label: 'Projects', href: '/projects', order: 5 },
-        { label: 'Publications', href: '/publications', order: 6 },
-        { label: 'Skills', href: '/skills', order: 7 },
-        { label: 'Achievements', href: '/achievements', order: 8 },
-        { label: 'Articles', href: '/articles', order: 9 },
-        { label: 'Contact', href: '/contact', order: 10 },
-      ],
-    });
-    console.log('Seeded default navigation');
+  // Only missing hrefs are added; existing rows keep the label/order/visibility
+  // the Super Admin set, so re-running never duplicates or rewrites navigation.
+  const existingHrefs = new Set(
+    (await prisma.navItem.findMany({ select: { href: true } })).map((item) => item.href),
+  );
+  const missingNavItems = DEFAULT_NAV_ITEMS.filter((item) => !existingHrefs.has(item.href));
+  if (missingNavItems.length > 0) {
+    await prisma.navItem.createMany({ data: missingNavItems });
+    console.log(`Seeded ${missingNavItems.length} default navigation item(s)`);
   }
 
   // Social links are deliberately NOT seeded: §80 and §81 forbid inventing the
@@ -112,12 +149,20 @@ async function main() {
     console.log(`  Password: ${process.env.ADMIN_PASSWORD ? '(set via ADMIN_PASSWORD)' : generatedPassword}`);
     console.log('  Change it after first login via the change-password endpoint.');
   } else if (existingSuperAdmin.email !== adminEmail) {
-    // Reconcile the single account's email rather than creating a duplicate.
-    await prisma.adminUser.update({
-      where: { id: existingSuperAdmin.id },
-      data: { email: adminEmail },
-    });
-    console.log(`Updated the super admin email to ${adminEmail} (a single Super Admin is enforced).`);
+    // Reconcile the single account's email rather than creating a duplicate —
+    // unless another admin account already owns that address.
+    const emailTaken = await prisma.adminUser.findUnique({ where: { email: adminEmail } });
+    if (emailTaken) {
+      console.warn(
+        `Skipped the super admin email update: ${adminEmail} belongs to another admin account (${emailTaken.role}).`,
+      );
+    } else {
+      await prisma.adminUser.update({
+        where: { id: existingSuperAdmin.id },
+        data: { email: adminEmail },
+      });
+      console.log(`Updated the super admin email to ${adminEmail} (a single Super Admin is enforced).`);
+    }
   } else if (!existingSuperAdmin.passwordHash) {
     // Upgrade path: previous bootstrap accounts had no hash and relied on the
     // JWT-secret fallback. Ensure a real bcrypt hash is set.
@@ -128,6 +173,8 @@ async function main() {
     console.log(`Set a genuine password hash for existing admin (${adminEmail}).`);
     console.log(`  Password: ${process.env.ADMIN_PASSWORD ? '(set via ADMIN_PASSWORD)' : generatedPassword}`);
     console.log('  Change it after first login via the change-password endpoint.');
+  } else {
+    console.log('Super admin already present — left unchanged.');
   }
 
   // Fail loudly rather than silently leaving an ambiguous authority model.
