@@ -83,6 +83,14 @@ are hard gates, so keep `pnpm lint` green locally before pushing.
 - **The admin Vitest config must set `esbuild: { jsx: 'automatic' }`.** The app's
   tsconfig uses `jsx: "preserve"` for Next.js, which esbuild cannot transform, so
   component tests fail to parse without it.
+- **Migrations and the seed are re-runnable by contract.** Every statement in
+  `prisma/migrations/*/migration.sql` is guarded (`IF NOT EXISTS`, `DO $$ ...
+  duplicate_object`, `pg_constraint` lookups) and `prisma/seed.ts` only inserts
+  what is missing, so both can be applied any number of times. Keep new
+  migrations idempotent; `pnpm db:reset` relies on it and CI re-applies the SQL.
+- **`supabase-schema.sql` is generated.** It embeds the SHA-256 checksum of each
+  migration, so after adding or editing a migration run `pnpm db:schema:build`.
+  Hand-editing it desynchronises Prisma's history rows.
 - **Email adapters are provider-neutral.** `EMAIL_PROVIDER=smtp` + `SMTP_HOST`
   points at Mailpit locally (`localhost:1025`) and at a real mail server in
   production. `console` is the default and never claims delivery.

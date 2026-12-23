@@ -31,10 +31,10 @@ cp .env.example .env
 #      -e POSTGRES_USER=portfolio -e POSTGRES_PASSWORD=portfolio_dev_password \
 #      -e POSTGRES_DB=portfolio_dev postgres:16
 
-# 4. Apply migrations
+# 4. Apply migrations (re-runnable)
 pnpm db:deploy
 
-# 5. Seed the super admin (idempotent — safe to run repeatedly)
+# 5. Seed configuration + super admin (idempotent — safe to run repeatedly)
 pnpm db:seed
 
 # 6. Start everything (web :3000, api :3001, admin :3002)
@@ -57,9 +57,17 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
 | `pnpm typecheck` | Type-check every workspace |
 | `pnpm lint` | Lint every workspace |
 | `pnpm db:migrate` | Create/apply a migration in development |
-| `pnpm db:deploy` | Apply committed migrations |
-| `pnpm db:seed` | Seed the super admin (idempotent) |
+| `pnpm db:deploy` | Apply committed migrations (safe to re-run) |
+| `pnpm db:seed` | Seed system configuration + super admin (idempotent) |
+| `pnpm db:seed:reset` | Wipe all data, then re-seed (new admin password) |
+| `pnpm db:reset` | Drop the database, re-apply migrations, re-seed |
+| `pnpm db:setup` | Migrate + seed in one step |
+| `pnpm db:schema:build` | Regenerate `supabase-schema.sql` after editing a migration |
 | `pnpm db:studio` | Open Prisma Studio |
+
+Migrations and the seed are re-runnable: applying `prisma/migrations/*/migration.sql`
+or running `pnpm db:seed` twice is a no-op instead of an error. To rebuild a
+database from scratch (Prisma path) use `pnpm db:reset`.
 
 ## Admin authentication
 

@@ -2,8 +2,12 @@
 -- Abdulmalik-Musba.com - full schema for a Supabase (PostgreSQL) database
 -- Generated from the committed Prisma migrations, in chronological order.
 --
--- Run this ONLY against an EMPTY database (no tables, no _prisma_migrations).
--- Running it twice fails on purpose (types/tables already exist).
+-- GENERATED FILE. Do not edit by hand: run `pnpm db:schema:build` instead.
+--
+-- Safe to run on an empty database AND on a database that already has the
+-- schema: every statement is idempotent, and the migration history rows are
+-- only inserted when missing. Use it to bootstrap a fresh database or to
+-- re-apply the schema during a reset.
 --
 -- After this script, Prisma's history table holds the exact checksums of the
 -- committed migration files, so a later `pnpm db:deploy` reports
@@ -14,7 +18,7 @@
 -- ===========================================================================
 
 -- ---------------------------------------------------------------------------
--- 1/N  Prisma migration history table (identical shape to `prisma migrate`)
+-- Prisma migration history table (identical shape to `prisma migrate`)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
     "id"                  VARCHAR(36)  NOT NULL,
@@ -29,31 +33,67 @@ CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
 );
 
 -- ---------------------------------------------------------------------------
--- 2/4  Migration 20260913210635_init
+-- Migration 1/3  20260913210635_init
 -- ---------------------------------------------------------------------------
--- CreateEnum
-CREATE TYPE "Visibility" AS ENUM ('PUBLIC', 'PRIVATE', 'ARCHIVED');
+-- Initial schema.
+--
+-- This migration is idempotent: every statement is guarded (`IF NOT EXISTS`,
+-- `DO $$ ... duplicate_object ... $$`, `pg_constraint` lookups), so the file can
+-- be applied repeatedly to the same database without errors. That keeps the
+-- committed SQL usable as a reset bootstrap (see supabase-schema.sql) as well as
+-- through `prisma migrate deploy`.
 
 -- CreateEnum
-CREATE TYPE "PublishStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED');
+DO $$
+BEGIN
+  CREATE TYPE "Visibility" AS ENUM ('PUBLIC', 'PRIVATE', 'ARCHIVED');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateEnum
-CREATE TYPE "PublicationType" AS ENUM ('JOURNAL', 'CONFERENCE', 'THESIS', 'REPORT', 'BOOK', 'CHAPTER', 'OTHER');
+DO $$
+BEGIN
+  CREATE TYPE "PublishStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateEnum
-CREATE TYPE "MediaType" AS ENUM ('IMAGE', 'DOCUMENT', 'VIDEO', 'AUDIO', 'OTHER');
+DO $$
+BEGIN
+  CREATE TYPE "PublicationType" AS ENUM ('JOURNAL', 'CONFERENCE', 'THESIS', 'REPORT', 'BOOK', 'CHAPTER', 'OTHER');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateEnum
-CREATE TYPE "StorageClass" AS ENUM ('PUBLIC', 'PRIVATE', 'ADMIN_ONLY');
+DO $$
+BEGIN
+  CREATE TYPE "MediaType" AS ENUM ('IMAGE', 'DOCUMENT', 'VIDEO', 'AUDIO', 'OTHER');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateEnum
-CREATE TYPE "ContactStatus" AS ENUM ('NEW', 'READ', 'REPLIED', 'ARCHIVED');
+DO $$
+BEGIN
+  CREATE TYPE "StorageClass" AS ENUM ('PUBLIC', 'PRIVATE', 'ADMIN_ONLY');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateEnum
-CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'PUBLISH', 'UNPUBLISH', 'LOGIN', 'LOGOUT', 'FAILED_LOGIN', 'UPLOAD', 'DOWNLOAD', 'EXPORT', 'SETTINGS_UPDATE', 'OTHER');
+DO $$
+BEGIN
+  CREATE TYPE "ContactStatus" AS ENUM ('NEW', 'READ', 'REPLIED', 'ARCHIVED');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- CreateEnum
+DO $$
+BEGIN
+  CREATE TYPE "AuditAction" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'PUBLISH', 'UNPUBLISH', 'LOGIN', 'LOGOUT', 'FAILED_LOGIN', 'UPLOAD', 'DOWNLOAD', 'EXPORT', 'SETTINGS_UPDATE', 'OTHER');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateTable
-CREATE TABLE "Profile" (
+CREATE TABLE IF NOT EXISTS "Profile" (
     "id" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
     "displayName" TEXT NOT NULL,
@@ -81,7 +121,7 @@ CREATE TABLE "Profile" (
 );
 
 -- CreateTable
-CREATE TABLE "Education" (
+CREATE TABLE IF NOT EXISTS "Education" (
     "id" TEXT NOT NULL,
     "institution" TEXT NOT NULL,
     "degree" TEXT NOT NULL,
@@ -100,7 +140,7 @@ CREATE TABLE "Education" (
 );
 
 -- CreateTable
-CREATE TABLE "Experience" (
+CREATE TABLE IF NOT EXISTS "Experience" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "company" TEXT,
@@ -121,7 +161,7 @@ CREATE TABLE "Experience" (
 );
 
 -- CreateTable
-CREATE TABLE "Research" (
+CREATE TABLE IF NOT EXISTS "Research" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "category" TEXT,
@@ -142,7 +182,7 @@ CREATE TABLE "Research" (
 );
 
 -- CreateTable
-CREATE TABLE "Project" (
+CREATE TABLE IF NOT EXISTS "Project" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "summary" TEXT NOT NULL,
@@ -166,7 +206,7 @@ CREATE TABLE "Project" (
 );
 
 -- CreateTable
-CREATE TABLE "Technology" (
+CREATE TABLE IF NOT EXISTS "Technology" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "category" TEXT,
@@ -181,7 +221,7 @@ CREATE TABLE "Technology" (
 );
 
 -- CreateTable
-CREATE TABLE "Skill" (
+CREATE TABLE IF NOT EXISTS "Skill" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "category" TEXT,
@@ -197,7 +237,7 @@ CREATE TABLE "Skill" (
 );
 
 -- CreateTable
-CREATE TABLE "Certification" (
+CREATE TABLE IF NOT EXISTS "Certification" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "issuer" TEXT NOT NULL,
@@ -215,7 +255,7 @@ CREATE TABLE "Certification" (
 );
 
 -- CreateTable
-CREATE TABLE "Achievement" (
+CREATE TABLE IF NOT EXISTS "Achievement" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT,
@@ -231,7 +271,7 @@ CREATE TABLE "Achievement" (
 );
 
 -- CreateTable
-CREATE TABLE "Award" (
+CREATE TABLE IF NOT EXISTS "Award" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "issuer" TEXT,
@@ -247,7 +287,7 @@ CREATE TABLE "Award" (
 );
 
 -- CreateTable
-CREATE TABLE "Talk" (
+CREATE TABLE IF NOT EXISTS "Talk" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "event" TEXT,
@@ -265,7 +305,7 @@ CREATE TABLE "Talk" (
 );
 
 -- CreateTable
-CREATE TABLE "Service" (
+CREATE TABLE IF NOT EXISTS "Service" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT,
@@ -279,7 +319,7 @@ CREATE TABLE "Service" (
 );
 
 -- CreateTable
-CREATE TABLE "TimelineRecord" (
+CREATE TABLE IF NOT EXISTS "TimelineRecord" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT,
@@ -295,7 +335,7 @@ CREATE TABLE "TimelineRecord" (
 );
 
 -- CreateTable
-CREATE TABLE "Publication" (
+CREATE TABLE IF NOT EXISTS "Publication" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "type" "PublicationType" NOT NULL DEFAULT 'OTHER',
@@ -317,7 +357,7 @@ CREATE TABLE "Publication" (
 );
 
 -- CreateTable
-CREATE TABLE "Article" (
+CREATE TABLE IF NOT EXISTS "Article" (
     "id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
@@ -343,7 +383,7 @@ CREATE TABLE "Article" (
 );
 
 -- CreateTable
-CREATE TABLE "Revision" (
+CREATE TABLE IF NOT EXISTS "Revision" (
     "id" TEXT NOT NULL,
     "articleId" TEXT NOT NULL,
     "version" INTEGER NOT NULL,
@@ -356,7 +396,7 @@ CREATE TABLE "Revision" (
 );
 
 -- CreateTable
-CREATE TABLE "Media" (
+CREATE TABLE IF NOT EXISTS "Media" (
     "id" TEXT NOT NULL,
     "filename" TEXT NOT NULL,
     "originalName" TEXT NOT NULL,
@@ -377,7 +417,7 @@ CREATE TABLE "Media" (
 );
 
 -- CreateTable
-CREATE TABLE "ContactInfo" (
+CREATE TABLE IF NOT EXISTS "ContactInfo" (
     "id" TEXT NOT NULL,
     "label" TEXT NOT NULL,
     "value" TEXT NOT NULL,
@@ -392,7 +432,7 @@ CREATE TABLE "ContactInfo" (
 );
 
 -- CreateTable
-CREATE TABLE "ContactSubmission" (
+CREATE TABLE IF NOT EXISTS "ContactSubmission" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
@@ -409,7 +449,7 @@ CREATE TABLE "ContactSubmission" (
 );
 
 -- CreateTable
-CREATE TABLE "SocialLink" (
+CREATE TABLE IF NOT EXISTS "SocialLink" (
     "id" TEXT NOT NULL,
     "platform" TEXT NOT NULL,
     "label" TEXT NOT NULL,
@@ -425,7 +465,7 @@ CREATE TABLE "SocialLink" (
 );
 
 -- CreateTable
-CREATE TABLE "NavItem" (
+CREATE TABLE IF NOT EXISTS "NavItem" (
     "id" TEXT NOT NULL,
     "label" TEXT NOT NULL,
     "href" TEXT NOT NULL,
@@ -439,7 +479,7 @@ CREATE TABLE "NavItem" (
 );
 
 -- CreateTable
-CREATE TABLE "SeoConfig" (
+CREATE TABLE IF NOT EXISTS "SeoConfig" (
     "id" TEXT NOT NULL DEFAULT 'default',
     "siteTitle" TEXT NOT NULL,
     "description" TEXT NOT NULL,
@@ -454,7 +494,7 @@ CREATE TABLE "SeoConfig" (
 );
 
 -- CreateTable
-CREATE TABLE "SiteSetting" (
+CREATE TABLE IF NOT EXISTS "SiteSetting" (
     "id" TEXT NOT NULL DEFAULT 'default',
     "siteName" TEXT NOT NULL,
     "tagline" TEXT,
@@ -469,7 +509,7 @@ CREATE TABLE "SiteSetting" (
 );
 
 -- CreateTable
-CREATE TABLE "SettingKV" (
+CREATE TABLE IF NOT EXISTS "SettingKV" (
     "key" TEXT NOT NULL,
     "value" TEXT NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -479,7 +519,7 @@ CREATE TABLE "SettingKV" (
 );
 
 -- CreateTable
-CREATE TABLE "AdminUser" (
+CREATE TABLE IF NOT EXISTS "AdminUser" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "name" TEXT,
@@ -497,7 +537,7 @@ CREATE TABLE "AdminUser" (
 );
 
 -- CreateTable
-CREATE TABLE "AuthSession" (
+CREATE TABLE IF NOT EXISTS "AuthSession" (
     "id" TEXT NOT NULL,
     "adminUserId" TEXT NOT NULL,
     "token" TEXT NOT NULL,
@@ -511,7 +551,7 @@ CREATE TABLE "AuthSession" (
 );
 
 -- CreateTable
-CREATE TABLE "AuditLog" (
+CREATE TABLE IF NOT EXISTS "AuditLog" (
     "id" TEXT NOT NULL,
     "adminUserId" TEXT,
     "action" "AuditAction" NOT NULL,
@@ -528,7 +568,7 @@ CREATE TABLE "AuditLog" (
 );
 
 -- CreateTable
-CREATE TABLE "BackupRecord" (
+CREATE TABLE IF NOT EXISTS "BackupRecord" (
     "id" TEXT NOT NULL,
     "filename" TEXT NOT NULL,
     "size" INTEGER,
@@ -542,7 +582,7 @@ CREATE TABLE "BackupRecord" (
 );
 
 -- CreateTable
-CREATE TABLE "IntegrationState" (
+CREATE TABLE IF NOT EXISTS "IntegrationState" (
     "id" TEXT NOT NULL,
     "provider" TEXT NOT NULL,
     "enabled" BOOLEAN NOT NULL DEFAULT false,
@@ -556,7 +596,7 @@ CREATE TABLE "IntegrationState" (
 );
 
 -- CreateTable
-CREATE TABLE "_ProjectToTechnology" (
+CREATE TABLE IF NOT EXISTS "_ProjectToTechnology" (
     "A" TEXT NOT NULL,
     "B" TEXT NOT NULL,
 
@@ -564,7 +604,7 @@ CREATE TABLE "_ProjectToTechnology" (
 );
 
 -- CreateTable
-CREATE TABLE "_ProjectToPublication" (
+CREATE TABLE IF NOT EXISTS "_ProjectToPublication" (
     "A" TEXT NOT NULL,
     "B" TEXT NOT NULL,
 
@@ -572,7 +612,7 @@ CREATE TABLE "_ProjectToPublication" (
 );
 
 -- CreateTable
-CREATE TABLE "_SkillToTechnology" (
+CREATE TABLE IF NOT EXISTS "_SkillToTechnology" (
     "A" TEXT NOT NULL,
     "B" TEXT NOT NULL,
 
@@ -580,180 +620,435 @@ CREATE TABLE "_SkillToTechnology" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Article_slug_key" ON "Article"("slug");
+CREATE UNIQUE INDEX IF NOT EXISTS "Article_slug_key" ON "Article"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Revision_articleId_version_key" ON "Revision"("articleId", "version");
+CREATE UNIQUE INDEX IF NOT EXISTS "Revision_articleId_version_key" ON "Revision"("articleId", "version");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AdminUser_email_key" ON "AdminUser"("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "AdminUser_email_key" ON "AdminUser"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "AuthSession_token_key" ON "AuthSession"("token");
+CREATE UNIQUE INDEX IF NOT EXISTS "AuthSession_token_key" ON "AuthSession"("token");
 
 -- CreateIndex
-CREATE INDEX "AuthSession_adminUserId_idx" ON "AuthSession"("adminUserId");
+CREATE INDEX IF NOT EXISTS "AuthSession_adminUserId_idx" ON "AuthSession"("adminUserId");
 
 -- CreateIndex
-CREATE INDEX "AuditLog_adminUserId_idx" ON "AuditLog"("adminUserId");
+CREATE INDEX IF NOT EXISTS "AuditLog_adminUserId_idx" ON "AuditLog"("adminUserId");
 
 -- CreateIndex
-CREATE INDEX "AuditLog_entity_entityId_idx" ON "AuditLog"("entity", "entityId");
+CREATE INDEX IF NOT EXISTS "AuditLog_entity_entityId_idx" ON "AuditLog"("entity", "entityId");
 
 -- CreateIndex
-CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
+CREATE INDEX IF NOT EXISTS "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "IntegrationState_provider_key" ON "IntegrationState"("provider");
+CREATE UNIQUE INDEX IF NOT EXISTS "IntegrationState_provider_key" ON "IntegrationState"("provider");
 
 -- CreateIndex
-CREATE INDEX "_ProjectToTechnology_B_index" ON "_ProjectToTechnology"("B");
+CREATE INDEX IF NOT EXISTS "_ProjectToTechnology_B_index" ON "_ProjectToTechnology"("B");
 
 -- CreateIndex
-CREATE INDEX "_ProjectToPublication_B_index" ON "_ProjectToPublication"("B");
+CREATE INDEX IF NOT EXISTS "_ProjectToPublication_B_index" ON "_ProjectToPublication"("B");
 
 -- CreateIndex
-CREATE INDEX "_SkillToTechnology_B_index" ON "_SkillToTechnology"("B");
+CREATE INDEX IF NOT EXISTS "_SkillToTechnology_B_index" ON "_SkillToTechnology"("B");
 
 -- AddForeignKey
-ALTER TABLE "Education" ADD CONSTRAINT "Education_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Education_profileId_fkey' AND conrelid = '"Education"'::regclass
+  ) THEN
+    ALTER TABLE "Education" ADD CONSTRAINT "Education_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Experience" ADD CONSTRAINT "Experience_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Experience_profileId_fkey' AND conrelid = '"Experience"'::regclass
+  ) THEN
+    ALTER TABLE "Experience" ADD CONSTRAINT "Experience_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Research" ADD CONSTRAINT "Research_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Research_profileId_fkey' AND conrelid = '"Research"'::regclass
+  ) THEN
+    ALTER TABLE "Research" ADD CONSTRAINT "Research_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Project" ADD CONSTRAINT "Project_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Project_profileId_fkey' AND conrelid = '"Project"'::regclass
+  ) THEN
+    ALTER TABLE "Project" ADD CONSTRAINT "Project_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Project" ADD CONSTRAINT "Project_researchId_fkey" FOREIGN KEY ("researchId") REFERENCES "Research"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Project_researchId_fkey' AND conrelid = '"Project"'::regclass
+  ) THEN
+    ALTER TABLE "Project" ADD CONSTRAINT "Project_researchId_fkey" FOREIGN KEY ("researchId") REFERENCES "Research"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Skill" ADD CONSTRAINT "Skill_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Skill_profileId_fkey' AND conrelid = '"Skill"'::regclass
+  ) THEN
+    ALTER TABLE "Skill" ADD CONSTRAINT "Skill_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Certification" ADD CONSTRAINT "Certification_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Certification_profileId_fkey' AND conrelid = '"Certification"'::regclass
+  ) THEN
+    ALTER TABLE "Certification" ADD CONSTRAINT "Certification_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Achievement" ADD CONSTRAINT "Achievement_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Achievement_profileId_fkey' AND conrelid = '"Achievement"'::regclass
+  ) THEN
+    ALTER TABLE "Achievement" ADD CONSTRAINT "Achievement_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Award" ADD CONSTRAINT "Award_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Award_profileId_fkey' AND conrelid = '"Award"'::regclass
+  ) THEN
+    ALTER TABLE "Award" ADD CONSTRAINT "Award_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Talk" ADD CONSTRAINT "Talk_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Talk_profileId_fkey' AND conrelid = '"Talk"'::regclass
+  ) THEN
+    ALTER TABLE "Talk" ADD CONSTRAINT "Talk_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Service" ADD CONSTRAINT "Service_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Service_profileId_fkey' AND conrelid = '"Service"'::regclass
+  ) THEN
+    ALTER TABLE "Service" ADD CONSTRAINT "Service_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "TimelineRecord" ADD CONSTRAINT "TimelineRecord_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'TimelineRecord_profileId_fkey' AND conrelid = '"TimelineRecord"'::regclass
+  ) THEN
+    ALTER TABLE "TimelineRecord" ADD CONSTRAINT "TimelineRecord_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Publication" ADD CONSTRAINT "Publication_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Publication_profileId_fkey' AND conrelid = '"Publication"'::regclass
+  ) THEN
+    ALTER TABLE "Publication" ADD CONSTRAINT "Publication_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Article" ADD CONSTRAINT "Article_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Article_profileId_fkey' AND conrelid = '"Article"'::regclass
+  ) THEN
+    ALTER TABLE "Article" ADD CONSTRAINT "Article_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Revision" ADD CONSTRAINT "Revision_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Revision_articleId_fkey' AND conrelid = '"Revision"'::regclass
+  ) THEN
+    ALTER TABLE "Revision" ADD CONSTRAINT "Revision_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Media" ADD CONSTRAINT "Media_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Media_projectId_fkey' AND conrelid = '"Media"'::regclass
+  ) THEN
+    ALTER TABLE "Media" ADD CONSTRAINT "Media_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "ContactInfo" ADD CONSTRAINT "ContactInfo_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'ContactInfo_profileId_fkey' AND conrelid = '"ContactInfo"'::regclass
+  ) THEN
+    ALTER TABLE "ContactInfo" ADD CONSTRAINT "ContactInfo_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "SocialLink" ADD CONSTRAINT "SocialLink_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'SocialLink_profileId_fkey' AND conrelid = '"SocialLink"'::regclass
+  ) THEN
+    ALTER TABLE "SocialLink" ADD CONSTRAINT "SocialLink_profileId_fkey" FOREIGN KEY ("profileId") REFERENCES "Profile"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "AuthSession" ADD CONSTRAINT "AuthSession_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'AuthSession_adminUserId_fkey' AND conrelid = '"AuthSession"'::regclass
+  ) THEN
+    ALTER TABLE "AuthSession" ADD CONSTRAINT "AuthSession_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'AuditLog_adminUserId_fkey' AND conrelid = '"AuditLog"'::regclass
+  ) THEN
+    ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_A_fkey" FOREIGN KEY ("A") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_ProjectToTechnology_A_fkey' AND conrelid = '"_ProjectToTechnology"'::regclass
+  ) THEN
+    ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_A_fkey" FOREIGN KEY ("A") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_B_fkey" FOREIGN KEY ("B") REFERENCES "Technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_ProjectToTechnology_B_fkey' AND conrelid = '"_ProjectToTechnology"'::regclass
+  ) THEN
+    ALTER TABLE "_ProjectToTechnology" ADD CONSTRAINT "_ProjectToTechnology_B_fkey" FOREIGN KEY ("B") REFERENCES "Technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_ProjectToPublication" ADD CONSTRAINT "_ProjectToPublication_A_fkey" FOREIGN KEY ("A") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_ProjectToPublication_A_fkey' AND conrelid = '"_ProjectToPublication"'::regclass
+  ) THEN
+    ALTER TABLE "_ProjectToPublication" ADD CONSTRAINT "_ProjectToPublication_A_fkey" FOREIGN KEY ("A") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_ProjectToPublication" ADD CONSTRAINT "_ProjectToPublication_B_fkey" FOREIGN KEY ("B") REFERENCES "Publication"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_ProjectToPublication_B_fkey' AND conrelid = '"_ProjectToPublication"'::regclass
+  ) THEN
+    ALTER TABLE "_ProjectToPublication" ADD CONSTRAINT "_ProjectToPublication_B_fkey" FOREIGN KEY ("B") REFERENCES "Publication"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_SkillToTechnology" ADD CONSTRAINT "_SkillToTechnology_A_fkey" FOREIGN KEY ("A") REFERENCES "Skill"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_SkillToTechnology_A_fkey' AND conrelid = '"_SkillToTechnology"'::regclass
+  ) THEN
+    ALTER TABLE "_SkillToTechnology" ADD CONSTRAINT "_SkillToTechnology_A_fkey" FOREIGN KEY ("A") REFERENCES "Skill"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "_SkillToTechnology" ADD CONSTRAINT "_SkillToTechnology_B_fkey" FOREIGN KEY ("B") REFERENCES "Technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = '_SkillToTechnology_B_fkey' AND conrelid = '"_SkillToTechnology"'::regclass
+  ) THEN
+    ALTER TABLE "_SkillToTechnology" ADD CONSTRAINT "_SkillToTechnology_B_fkey" FOREIGN KEY ("B") REFERENCES "Technology"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+
 
 -- ---------------------------------------------------------------------------
--- 3/4  Migration 20261105130000_media_storage_and_contact_workflow
+-- Migration 2/3  20261105130000_media_storage_and_contact_workflow
 -- ---------------------------------------------------------------------------
--- AlterEnum
-BEGIN;
-CREATE TYPE "ContactStatus_new" AS ENUM ('NEW', 'READ', 'IN_PROGRESS', 'RESPONDED', 'ARCHIVED', 'SPAM');
-ALTER TABLE "public"."ContactSubmission" ALTER COLUMN "status" DROP DEFAULT;
-ALTER TABLE "ContactSubmission" ALTER COLUMN "status" TYPE "ContactStatus_new" USING ("status"::text::"ContactStatus_new");
-ALTER TYPE "ContactStatus" RENAME TO "ContactStatus_old";
-ALTER TYPE "ContactStatus_new" RENAME TO "ContactStatus";
-DROP TYPE "public"."ContactStatus_old";
-ALTER TABLE "ContactSubmission" ALTER COLUMN "status" SET DEFAULT 'NEW';
-COMMIT;
+-- Media storage, article indexes, and the contact notification workflow.
+--
+-- Idempotent: the ContactStatus enum is only rebuilt when the new values are
+-- still missing, columns are added with IF NOT EXISTS, indexes are created with
+-- IF NOT EXISTS, and the foreign key is guarded by a pg_constraint lookup. The
+-- file can therefore be re-applied to an already-migrated database.
+
+-- AlterEnum (only when the enum predates this migration)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_type t
+    JOIN pg_enum e ON e.enumtypid = t.oid
+    WHERE t.typname = 'ContactStatus' AND e.enumlabel = 'IN_PROGRESS'
+  ) THEN
+    EXECUTE 'CREATE TYPE "ContactStatus_new" AS ENUM (''NEW'', ''READ'', ''IN_PROGRESS'', ''RESPONDED'', ''ARCHIVED'', ''SPAM'')';
+    EXECUTE 'ALTER TABLE "public"."ContactSubmission" ALTER COLUMN "status" DROP DEFAULT';
+    EXECUTE 'ALTER TABLE "ContactSubmission" ALTER COLUMN "status" TYPE "ContactStatus_new" USING ("status"::text::"ContactStatus_new")';
+    EXECUTE 'ALTER TYPE "ContactStatus" RENAME TO "ContactStatus_old"';
+    EXECUTE 'ALTER TYPE "ContactStatus_new" RENAME TO "ContactStatus"';
+    EXECUTE 'DROP TYPE "public"."ContactStatus_old"';
+    EXECUTE 'ALTER TABLE "ContactSubmission" ALTER COLUMN "status" SET DEFAULT ''NEW''';
+  END IF;
+END $$;
 
 -- AlterTable
-ALTER TABLE "ContactSubmission" ADD COLUMN     "notificationError" TEXT,
-ADD COLUMN     "notifiedAt" TIMESTAMP(3),
-ADD COLUMN     "organization" TEXT;
+ALTER TABLE "ContactSubmission" ADD COLUMN IF NOT EXISTS "notificationError" TEXT,
+ADD COLUMN IF NOT EXISTS "notifiedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS "organization" TEXT;
 
 -- AlterTable
-ALTER TABLE "Media" ADD COLUMN     "articleId" TEXT,
-ADD COLUMN     "checksum" TEXT,
-ADD COLUMN     "storageKey" TEXT;
+ALTER TABLE "Media" ADD COLUMN IF NOT EXISTS "articleId" TEXT,
+ADD COLUMN IF NOT EXISTS "checksum" TEXT,
+ADD COLUMN IF NOT EXISTS "storageKey" TEXT;
 
 -- CreateIndex
-CREATE INDEX "Article_status_scheduledFor_idx" ON "Article"("status", "scheduledFor");
+CREATE INDEX IF NOT EXISTS "Article_status_scheduledFor_idx" ON "Article"("status", "scheduledFor");
 
 -- CreateIndex
-CREATE INDEX "Article_visibility_status_idx" ON "Article"("visibility", "status");
+CREATE INDEX IF NOT EXISTS "Article_visibility_status_idx" ON "Article"("visibility", "status");
 
 -- CreateIndex
-CREATE INDEX "ContactSubmission_status_idx" ON "ContactSubmission"("status");
+CREATE INDEX IF NOT EXISTS "ContactSubmission_status_idx" ON "ContactSubmission"("status");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Media_storageKey_key" ON "Media"("storageKey");
+CREATE UNIQUE INDEX IF NOT EXISTS "Media_storageKey_key" ON "Media"("storageKey");
 
 -- CreateIndex
-CREATE INDEX "Media_storageClass_idx" ON "Media"("storageClass");
+CREATE INDEX IF NOT EXISTS "Media_storageClass_idx" ON "Media"("storageClass");
 
 -- AddForeignKey
-ALTER TABLE "Media" ADD CONSTRAINT "Media_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'Media_articleId_fkey' AND conrelid = '"Media"'::regclass
+  ) THEN
+    ALTER TABLE "Media" ADD CONSTRAINT "Media_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 
 -- ---------------------------------------------------------------------------
--- 4/4  Migration 20261105140000_single_super_admin
+-- Migration 3/3  20261105140000_single_super_admin
 -- ---------------------------------------------------------------------------
 -- §6 Single Super Admin Principle.
 -- Exactly one SUPER_ADMIN may exist at any time. A partial unique index on the
 -- role column enforces this in the database itself, so no application code path
 -- can create a second one even by mistake.
-CREATE UNIQUE INDEX "AdminUser_single_super_admin_key"
+-- IF NOT EXISTS keeps the migration safe to re-apply; the index itself still
+-- fails loudly if a second SUPER_ADMIN row already exists.
+CREATE UNIQUE INDEX IF NOT EXISTS "AdminUser_single_super_admin_key"
   ON "AdminUser" ("role")
   WHERE "role" = 'SUPER_ADMIN';
 
 -- ---------------------------------------------------------------------------
--- 4/4  Record the migrations in Prisma's history with their real
--- checksums (SHA-256 of each committed migration.sql). Do not edit these.
+-- Record the migrations in Prisma's history (insert only when missing, so the
+-- script stays re-runnable), then keep existing checksums in sync.
 -- ---------------------------------------------------------------------------
 INSERT INTO "_prisma_migrations"
   ("id","checksum","finished_at","migration_name","logs","rolled_back_at","started_at","applied_steps_count")
-VALUES
-  ('00000000-0000-4000-8000-000000000001','4f2716f6e0934fc5fb801b65bdcf3343c3874c2fa490ab2d70f417bd11d5776f',now(),'20260913210635_init',NULL,NULL,now(),1),
-  ('00000000-0000-4000-8000-000000000002','c81ec394769d9c778ab3bc0b3928cb7535da4bc2f96ac8fbb2d047f1a34ca3e9',now(),'20261105130000_media_storage_and_contact_workflow',NULL,NULL,now(),1),
-  ('00000000-0000-4000-8000-000000000003','21125000692ea8834040b1a06a8f022bbdef2e28dccbda009554a7d409e7bb12',now(),'20261105140000_single_super_admin',NULL,NULL,now(),1);
+SELECT v."id",
+       v."checksum",
+       v."finished_at"::timestamptz,
+       v."migration_name",
+       v."logs"::text,
+       v."rolled_back_at"::timestamptz,
+       v."started_at"::timestamptz,
+       v."applied_steps_count"::integer
+FROM (VALUES
+  ('00000000-0000-4000-8000-000000000001','e93238445a9e58e1c9130e208b83bf787920141962df0c109a35f8b9192d9107',now(),'20260913210635_init',NULL,NULL,now(),1),
+  ('00000000-0000-4000-8000-000000000002','8ac5f5fabdc561b93315ea25b2b0335f4b1e0a25a2d1e7c64bc5840e9c1840b1',now(),'20261105130000_media_storage_and_contact_workflow',NULL,NULL,now(),1),
+  ('00000000-0000-4000-8000-000000000003','7d14e1a4673b01624b134ac7f9b9b864bf57bcb8edbff3b2688ffe37de3d5b94',now(),'20261105140000_single_super_admin',NULL,NULL,now(),1)
+) AS v("id","checksum","finished_at","migration_name","logs","rolled_back_at","started_at","applied_steps_count")
+WHERE NOT EXISTS (
+  SELECT 1 FROM "_prisma_migrations" m WHERE m."migration_name" = v."migration_name"
+);
+
+UPDATE "_prisma_migrations" AS m
+SET "checksum" = v."checksum"
+FROM (VALUES
+  ('20260913210635_init','e93238445a9e58e1c9130e208b83bf787920141962df0c109a35f8b9192d9107'),
+  ('20261105130000_media_storage_and_contact_workflow','8ac5f5fabdc561b93315ea25b2b0335f4b1e0a25a2d1e7c64bc5840e9c1840b1'),
+  ('20261105140000_single_super_admin','7d14e1a4673b01624b134ac7f9b9b864bf57bcb8edbff3b2688ffe37de3d5b94')
+) AS v("migration_name","checksum")
+WHERE m."migration_name" = v."migration_name" AND m."checksum" <> v."checksum";
