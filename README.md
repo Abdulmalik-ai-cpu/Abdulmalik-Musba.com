@@ -60,6 +60,7 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
 | `pnpm db:deploy` | Apply committed migrations (safe to re-run) |
 | `pnpm db:seed` | Seed system configuration + super admin (idempotent) |
 | `pnpm db:seed:reset` | Wipe all data, then re-seed (new admin password) |
+| `pnpm db:password` | Set the Super Admin password directly (`NEW_ADMIN_PASSWORD`) |
 | `pnpm db:reset` | Drop the database, re-apply migrations, re-seed |
 | `pnpm db:setup` | Migrate + seed in one step |
 | `pnpm db:schema:build` | Regenerate `supabase-schema.sql` after editing a migration |

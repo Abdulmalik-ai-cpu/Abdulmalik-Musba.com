@@ -2,7 +2,7 @@
   "name": "abdulmalik-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "General personal portfolio website — public web, super admin portal, and API in a typed monorepo.",
+  "description": "General personal portfolio website \u2014 public web, super admin portal, and API in a typed monorepo.",
   "packageManager": "pnpm@10.0.0",
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -38,6 +38,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:reset": "tsx prisma/seed.ts --reset",
+    "db:password": "tsx scripts/set-admin-password.ts",
     "db:reset": "prisma migrate reset --force",
     "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "db:schema:build": "node scripts/build-supabase-schema.mjs",
