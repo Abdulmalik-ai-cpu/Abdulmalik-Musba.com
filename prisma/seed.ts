@@ -4,149 +4,82 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { hash } from 'bcryptjs';
+import {
+  BCRYPT_ROUNDS,
+  DEFAULT_ADMIN_EMAIL,
+  DEFAULT_NAV_ITEMS,
+  DEFAULT_SEO_CONFIG,
+  DEFAULT_SITE_SETTING,
+  EXPECTED_SUPER_ADMINS,
+  MIGRATIONS_TABLE,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  ResetAborted,
+  buildTruncateSql,
+  classifyTarget,
+  confirmationMatches,
+  describeConnectionError,
+  describeDbError,
+  isImplicitJoinTable,
+  loadKnownTables,
+  maskDatabaseUrl,
+  parseResetArgs,
+  resolveAdminEmail,
+  resolveAdminPassword,
+  type AdminPasswordResolution,
+  type DatabaseTarget,
+  type ResetOptions,
+} from '../scripts/lib/db-reset-guards';
 
 const prisma = new PrismaClient();
 
-const MIGRATIONS_TABLE = '_prisma_migrations';
 const MIGRATIONS_DIR = join(process.cwd(), 'prisma', 'migrations');
-const BCRYPT_ROUNDS = 12;
-// Mirrors loginSchema / changePasswordSchema in packages/validation.
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 200;
-const LOCAL_HOSTS = new Set([
-  'localhost',
-  '127.0.0.1',
-  '::1',
-  '[::1]',
-  '0.0.0.0',
-  'host.docker.internal',
-]);
-const EXPECTED_SUPER_ADMINS = 1;
-const DEFAULT_NAV_ITEMS = [
-  { label: 'Home', href: '/', order: 0 },
-  { label: 'About', href: '/about', order: 1 },
-  { label: 'Education', href: '/education', order: 2 },
-  { label: 'Experience', href: '/experience', order: 3 },
-  { label: 'Research', href: '/research', order: 4 },
-  { label: 'Projects', href: '/projects', order: 5 },
-  { label: 'Publications', href: '/publications', order: 6 },
-  { label: 'Skills', href: '/skills', order: 7 },
-  { label: 'Achievements', href: '/achievements', order: 8 },
-  { label: 'Articles', href: '/articles', order: 9 },
-  { label: 'Contact', href: '/contact', order: 10 },
-];
+const SCHEMA_FILE = join(process.cwd(), 'prisma', 'schema.prisma');
 
 const HELP = `
 Seed the system configuration and the single Super Admin.
 
 Usage:
-  pnpm db:seed                     create only what is missing (safe to repeat)
-  pnpm db:seed -- --reset          wipe application data, then seed from scratch
-  pnpm db:seed -- --reset --dry-run  show what a reset would delete, change nothing
+  pnpm db:seed                        create only what is missing (safe to repeat)
+  pnpm db:seed -- --reset --dry-run   preview a reset, change nothing
+  pnpm db:seed -- --reset             empty application data, then seed from scratch
   pnpm db:seed -- --help
 
 Reset options:
-  --reset               Empty every application table (keeps the schema, indexes,
-                        constraints and _prisma_migrations), then re-seed.
-  --confirm=<host>      Required when the database is not localhost. Must equal the
-                        host of DATABASE_URL, e.g. db.<ref>.supabase.co.
-  --dry-run             Print the deletion summary and exit without writing.
+  --reset               Delete rows from every application table, then re-seed.
+                        Keeps the schema, indexes, constraints, extensions and
+                        ${MIGRATIONS_TABLE}.
+  --dry-run             Print the per-table deletion summary and exit.
+  --confirm=<host>      Required when the target is production-like (non-local
+                        host, CI, NODE_ENV=production, Railway or Supabase).
+                        Must equal the host of DATABASE_URL exactly.
 
 Environment:
   DATABASE_URL          Required. PostgreSQL connection string.
-  ADMIN_PASSWORD        Required to create the Super Admin (${PASSWORD_MIN}-${PASSWORD_MAX} chars).
-  ADMIN_EMAIL           Optional. Defaults to admin@abdulmalik-musba.com.
+  ADMIN_EMAIL           Optional. Defaults to ${DEFAULT_ADMIN_EMAIL}.
+  ADMIN_PASSWORD        Optional but recommended (${PASSWORD_MIN}-${PASSWORD_MAX} chars).
+                        When unset, a cryptographically secure password is generated
+                        and printed once, because there is no other way to hand it over.
 `.trim();
 
-interface Options {
-  reset: boolean;
-  dryRun: boolean;
-  help: boolean;
-  confirm?: string;
+interface TableCount {
+  table: string;
+  rows: number;
 }
 
-interface DatabaseTarget {
-  host: string;
-  database: string;
-  isLocal: boolean;
-  requiresConfirmation: boolean;
-}
-
-class ResetAborted extends Error {}
-
-function parseArgs(argv: string[]): Options {
-  const options: Options = { reset: false, dryRun: false, help: false };
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--') {
-      // pnpm forwards the separator itself on some versions; ignore it.
-      continue;
-    } else if (arg === '--reset') {
-      options.reset = true;
-    } else if (arg === '--dry-run') {
-      options.dryRun = true;
-    } else if (arg === '--help' || arg === '-h') {
-      options.help = true;
-    } else if (arg === '--confirm') {
-      options.confirm = argv[i + 1];
-      i += 1;
-    } else if (arg.startsWith('--confirm=')) {
-      options.confirm = arg.slice('--confirm='.length);
-    } else {
-      throw new ResetAborted(`Unknown argument: ${arg}. Run with --help for usage.`);
-    }
-  }
-
-  if (options.dryRun && !options.reset) {
-    throw new ResetAborted('--dry-run only applies to --reset.');
-  }
-  if (options.confirm && !options.reset) {
-    throw new ResetAborted('--confirm only applies to --reset.');
-  }
-  return options;
-}
-
-function describeTarget(): DatabaseTarget {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new ResetAborted(
-      'DATABASE_URL is not set. Point it at a database before seeding (see .env.example).',
+function printPasswordNotice(resolution: AdminPasswordResolution, email: string): void {
+  if (!resolution.generated) {
+    console.log(
+      `[ok] Super Admin: ${email} (password read from ADMIN_PASSWORD, stored as a bcrypt hash).`,
     );
+    return;
   }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new ResetAborted('DATABASE_URL is not a valid URL.');
-  }
-  if (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:') {
-    throw new ResetAborted(`DATABASE_URL must be postgresql://, got ${parsed.protocol}`);
-  }
-
-  const host = parsed.hostname.toLowerCase();
-  const database = parsed.pathname.replace(/^\/+/, '') || '(default)';
-  const isLocal = LOCAL_HOSTS.has(host) || host.endsWith('.localhost');
-  // Anything that is not clearly a local database is treated as production-like.
-  const productionMarkers = [
-    process.env.NODE_ENV === 'production',
-    process.env.RAILWAY_ENVIRONMENT !== undefined,
-    /(^|\.)supabase\.(co|com|net)$/.test(host),
-    /pooler\.supabase\.com$/.test(host),
-  ];
-
-  return {
-    host,
-    database,
-    isLocal,
-    requiresConfirmation: !isLocal || productionMarkers.some(Boolean),
-  };
-}
-
-function maskUrl(): string {
-  const url = process.env.DATABASE_URL ?? '';
-  return url.replace(/^(postgres(?:ql)?:\/\/[^:/@]+):[^@]*@/, '$1:***@');
+  console.log(`[ok] Super Admin: ${email} (bcrypt hash stored).`);
+  console.log('[warn] ADMIN_PASSWORD was not set, so a password was generated for this run.');
+  console.log(
+    `[warn] Generated password (shown once, never printed again): ${resolution.password}`,
+  );
+  console.log('[warn] Store it now. Change it later with `pnpm db:password` (NEW_ADMIN_PASSWORD).');
 }
 
 async function assertConnection(target: DatabaseTarget): Promise<void> {
@@ -157,14 +90,24 @@ async function assertConnection(target: DatabaseTarget): Promise<void> {
     console.log(`[info] Connected to ${row.database} as ${row.user} on ${target.host}`);
     console.log(`[info] ${row.version.split(' on ')[0]}`);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new ResetAborted(`Cannot connect to the database (${maskUrl()}): ${message}`);
+    throw new ResetAborted(
+      `Cannot connect to the database (${maskDatabaseUrl(process.env.DATABASE_URL)}): ${describeConnectionError(error)}`,
+    );
   }
 }
 
+async function listApplicationTables(): Promise<string[]> {
+  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables
+    WHERE schemaname = 'public' AND tablename <> ${MIGRATIONS_TABLE}
+    ORDER BY tablename
+  `;
+  return rows.map((row) => row.tablename);
+}
+
 /**
- * Guard against running a destructive reset on a database whose schema is not
- * the one this repository expects: missing migration history, pending
+ * Guard against running a destructive reset on a database whose structure is not
+ * the one this repository describes: missing migration history, pending
  * migrations, unknown tables, or missing application tables.
  */
 async function assertSchemaIsExpected(target: DatabaseTarget): Promise<string[]> {
@@ -214,11 +157,13 @@ async function assertSchemaIsExpected(target: DatabaseTarget): Promise<string[]>
     }
   }
 
-  // Only truncate tables this repository owns. Anything else means the target is
-  // not (or no longer) the Abdulmalik-Musba.com database.
-  const known = loadKnownTables();
-  const implicitJoinTable = /^_[A-Za-z]+To[A-Za-z]+$/;
-  const unknown = tables.filter((table) => !known.has(table) && !implicitJoinTable.test(table));
+  // Only delete from tables this repository owns. Anything else means the target
+  // is not (or no longer) the Abdulmalik-Musba.com database.
+  if (!existsSync(SCHEMA_FILE)) {
+    throw new ResetAborted(`Schema file not found: ${SCHEMA_FILE}`);
+  }
+  const known = loadKnownTables(readFileSync(SCHEMA_FILE, 'utf8'));
+  const unknown = tables.filter((table) => !known.has(table) && !isImplicitJoinTable(table));
   if (unknown.length > 0) {
     throw new ResetAborted(
       `Unexpected table(s) in the public schema: ${unknown.join(', ')}. Refusing to reset a database this project does not own.`,
@@ -228,52 +173,21 @@ async function assertSchemaIsExpected(target: DatabaseTarget): Promise<string[]>
   return tables;
 }
 
-/**
- * Tables declared by prisma/schema.prisma (Prisma uses the model name as the
- * table name) plus the implicit many-to-many join tables Prisma generates.
- */
-function loadKnownTables(): Set<string> {
-  const schemaPath = join(process.cwd(), 'prisma', 'schema.prisma');
-  if (!existsSync(schemaPath)) {
-    throw new ResetAborted(`Schema file not found: ${schemaPath}`);
-  }
-  const schema = readFileSync(schemaPath, 'utf8');
-  const known = new Set<string>();
-  for (const match of schema.matchAll(/^\s*model\s+(\w+)\s*\{/gm)) {
-    known.add(match[1]);
-  }
-  return known;
-}
-
-async function listApplicationTables(): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> ${MIGRATIONS_TABLE}
-    ORDER BY tablename
-  `;
-  return rows.map((row) => row.tablename);
-}
-
-function quoteIdentifier(name: string): string {
-  return `"public"."${name.replace(/"/g, '""')}"`;
-}
-
-async function countRows(tables: string[]): Promise<{ table: string; rows: number }[]> {
-  const counts: { table: string; rows: number }[] = [];
+async function countRows(tables: string[]): Promise<TableCount[]> {
+  const counts: TableCount[] = [];
   for (const table of tables) {
     const [row] = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
-      `SELECT count(*) AS count FROM ${quoteIdentifier(table)}`,
+      `SELECT count(*) AS count FROM "public"."${table.replace(/"/g, '""')}"`,
     );
     counts.push({ table, rows: Number(row.count) });
   }
   return counts;
 }
 
-function printDeletionSummary(
-  target: DatabaseTarget,
-  counts: { table: string; rows: number }[],
-): number {
+function printDeletionSummary(target: DatabaseTarget, counts: TableCount[]): number {
   const total = counts.reduce((sum, entry) => sum + entry.rows, 0);
+  const empty = counts.filter((entry) => entry.rows === 0).length;
+
   console.log('');
   console.log('[warn] DESTRUCTIVE OPERATION: every row below will be deleted.');
   console.log(`[warn] Target: ${target.database} on ${target.host}`);
@@ -283,7 +197,6 @@ function printDeletionSummary(
       console.log(`       ${entry.table.padEnd(22)} ${String(entry.rows).padStart(7)} rows`);
     }
   }
-  const empty = counts.filter((entry) => entry.rows === 0).length;
   console.log('');
   console.log(
     `       ${'TOTAL'.padEnd(22)} ${String(total).padStart(7)} rows across ${counts.length} tables`,
@@ -292,16 +205,26 @@ function printDeletionSummary(
     console.log(`       (${empty} table(s) already empty and omitted above)`);
   }
   console.log('');
+  console.log(
+    '[info] Will be recreated: 1 SiteSetting, 1 SeoConfig, ' +
+      `${DEFAULT_NAV_ITEMS.length} NavItem, 1 SUPER_ADMIN.`,
+  );
+  console.log(`[info] Preserved: schema, indexes, constraints, extensions, ${MIGRATIONS_TABLE}.`);
+  console.log('');
   return total;
 }
 
-async function requireConfirmation(target: DatabaseTarget, options: Options): Promise<void> {
-  if (!target.requiresConfirmation) {
+/**
+ * Cheap checks that must happen before opening a connection: a wrong --confirm
+ * host, or a production target with no way to ask for confirmation, aborts here.
+ */
+function preflightConfirmation(target: DatabaseTarget, options: ResetOptions): void {
+  if (!options.reset || options.dryRun || !target.requiresConfirmation) {
     return;
   }
 
   if (options.confirm !== undefined) {
-    if (options.confirm.trim().toLowerCase() !== target.host) {
+    if (!confirmationMatches(target.host, options.confirm)) {
       throw new ResetAborted(
         `Confirmation mismatch: you passed "${options.confirm}" but the target host is "${target.host}". Nothing was changed.`,
       );
@@ -309,15 +232,27 @@ async function requireConfirmation(target: DatabaseTarget, options: Options): Pr
     return;
   }
 
-  const instruction = [
-    `This database is not local (${target.host}), so a reset requires explicit confirmation.`,
-    `Re-run with: pnpm db:seed -- --reset --confirm=${target.host}`,
-  ].join('\n');
-
   if (!process.stdin.isTTY) {
     throw new ResetAborted(
-      `${instruction}\n(stdin is not interactive, so no prompt was possible.)`,
+      [
+        `This target is production-like (${target.productionSignals.join(', ')}).`,
+        `Re-run with: pnpm db:seed -- --reset --confirm=${target.host}`,
+        '(stdin is not interactive, so no prompt was possible.)',
+      ].join('\n'),
     );
+  }
+}
+
+/**
+ * Runs after the deletion summary. Preflight already rejected a wrong --confirm
+ * and a non-interactive production run, so this only covers the prompt path.
+ */
+async function promptForConfirmation(target: DatabaseTarget): Promise<void> {
+  if (!target.requiresConfirmation) {
+    return;
+  }
+  if (!process.stdin.isTTY) {
+    throw new ResetAborted(`Re-run with: pnpm db:seed -- --reset --confirm=${target.host}`);
   }
 
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -325,7 +260,7 @@ async function requireConfirmation(target: DatabaseTarget, options: Options): Pr
     const answer = await rl.question(
       `Type the database host "${target.host}" to confirm the reset, or anything else to abort: `,
     );
-    if (answer.trim().toLowerCase() !== target.host) {
+    if (!confirmationMatches(target.host, answer)) {
       throw new ResetAborted('Confirmation did not match. Nothing was changed.');
     }
   } finally {
@@ -333,72 +268,12 @@ async function requireConfirmation(target: DatabaseTarget, options: Options): Pr
   }
 }
 
-/**
- * Surface the database's own message (e.g. "violates check constraint X") and
- * drop Prisma's row dumps, which can contain password hashes.
- */
-function describeDbError(error: unknown): string {
-  const raw = error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error);
-
-  const dbMessage = /message: "((?:[^"\\]|\\.)*)"/.exec(raw);
-  if (dbMessage) {
-    return dbMessage[1].replace(/\\"/g, '"').slice(0, 300);
-  }
-
-  const firstLine = raw
-    .split('\n')
-    .map((line) => line.trim())
-    .find((line) => line.length > 0);
-  return (firstLine ?? 'unknown database error').slice(0, 300);
-}
-
-function resolveAdminEmail(): string {
-  return (process.env.ADMIN_EMAIL ?? 'admin@abdulmalik-musba.com').toLowerCase().trim();
-}
-
-function resolveAdminPassword(required: boolean): string | undefined {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password) {
-    if (!required) {
-      return undefined;
-    }
-    throw new ResetAborted(
-      [
-        'ADMIN_PASSWORD is required to (re)create the Super Admin.',
-        'Windows (Anaconda Prompt):  set "ADMIN_PASSWORD=your-strong-password"',
-        'POSIX:                      export ADMIN_PASSWORD=your-strong-password',
-        `Passwords must be ${PASSWORD_MIN}-${PASSWORD_MAX} characters. Nothing was changed.`,
-      ].join('\n'),
-    );
-  }
-  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
-    throw new ResetAborted(
-      `ADMIN_PASSWORD must be ${PASSWORD_MIN}-${PASSWORD_MAX} characters (login schema). Nothing was changed.`,
-    );
-  }
-  return password;
-}
-
 async function createDefaultConfiguration(tx: Prisma.TransactionClient): Promise<void> {
-  await tx.siteSetting.create({
-    data: {
-      id: 'default',
-      siteName: 'Abdulmalik Musba',
-      tagline: 'Personal Portfolio & Digital Legacy Platform',
-      footerText: '© {year} Abdulmalik Musba. Built for a lifetime of work.',
-      theme: 'dark',
-    },
-  });
+  await tx.siteSetting.create({ data: { ...DEFAULT_SITE_SETTING } });
   await tx.seoConfig.create({
-    data: {
-      id: 'default',
-      siteTitle: 'Abdulmalik Musba — Personal Portfolio',
-      description:
-        'Personal portfolio, research, projects, publications, and writing by Abdulmalik Musba.',
-      keywords: ['portfolio', 'research', 'engineering', 'writing'],
-    },
+    data: { ...DEFAULT_SEO_CONFIG, keywords: [...DEFAULT_SEO_CONFIG.keywords] },
   });
-  await tx.navItem.createMany({ data: DEFAULT_NAV_ITEMS });
+  await tx.navItem.createMany({ data: DEFAULT_NAV_ITEMS.map((item) => ({ ...item })) });
 }
 
 async function createSuperAdmin(
@@ -417,7 +292,7 @@ async function createSuperAdmin(
   });
 }
 
-async function runReset(target: DatabaseTarget, options: Options): Promise<boolean> {
+async function runReset(target: DatabaseTarget, options: ResetOptions): Promise<boolean> {
   const tables = await assertSchemaIsExpected(target);
   const counts = await countRows(tables);
   printDeletionSummary(target, counts);
@@ -427,9 +302,11 @@ async function runReset(target: DatabaseTarget, options: Options): Promise<boole
     return false;
   }
 
-  const password = resolveAdminPassword(true) as string;
+  const resolution = resolveAdminPassword(process.env, {
+    required: true,
+  }) as AdminPasswordResolution;
   const email = resolveAdminEmail();
-  await requireConfirmation(target, options);
+  await promptForConfirmation(target);
 
   // One transaction: either every table is emptied and the defaults are back, or
   // nothing changed at all. lock_timeout makes a busy database fail fast instead
@@ -438,10 +315,9 @@ async function runReset(target: DatabaseTarget, options: Options): Promise<boole
     await prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '15s'`);
-        const list = tables.map(quoteIdentifier).join(', ');
-        await tx.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+        await tx.$executeRawUnsafe(buildTruncateSql(tables));
         await createDefaultConfiguration(tx);
-        await createSuperAdmin(tx, email, password);
+        await createSuperAdmin(tx, email, resolution.password);
       },
       { timeout: 120_000, maxWait: 20_000 },
     );
@@ -455,9 +331,7 @@ async function runReset(target: DatabaseTarget, options: Options): Promise<boole
   }
 
   console.log(`[ok] Reset complete: ${tables.length} tables emptied and re-seeded.`);
-  console.log(
-    `[ok] Super Admin: ${email} (password from ADMIN_PASSWORD, stored as a bcrypt hash).`,
-  );
+  printPasswordNotice(resolution, email);
   return true;
 }
 
@@ -467,38 +341,20 @@ async function runSeed(): Promise<void> {
     where: { role: 'SUPER_ADMIN' },
     orderBy: { createdAt: 'asc' },
   });
-  // Fail before writing anything if the credential that will be needed is absent.
-  const password =
-    !existingSuperAdmin || !existingSuperAdmin.passwordHash
-      ? (resolveAdminPassword(true) as string)
-      : undefined;
+  const needsPassword = !existingSuperAdmin || !existingSuperAdmin.passwordHash;
+  // Resolve (and validate) the credential before writing anything.
+  const resolution = resolveAdminPassword(process.env, { required: needsPassword });
 
-  // Bootstrap default site settings.
-  const existing = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
-  if (!existing) {
-    await prisma.siteSetting.create({
-      data: {
-        id: 'default',
-        siteName: 'Abdulmalik Musba',
-        tagline: 'Personal Portfolio & Digital Legacy Platform',
-        footerText: '© {year} Abdulmalik Musba. Built for a lifetime of work.',
-        theme: 'dark',
-      },
-    });
+  const existingSetting = await prisma.siteSetting.findUnique({ where: { id: 'default' } });
+  if (!existingSetting) {
+    await prisma.siteSetting.create({ data: DEFAULT_SITE_SETTING });
     console.log('Seeded default SiteSetting');
   }
 
-  // Bootstrap default SEO configuration.
   const seo = await prisma.seoConfig.findUnique({ where: { id: 'default' } });
   if (!seo) {
     await prisma.seoConfig.create({
-      data: {
-        id: 'default',
-        siteTitle: 'Abdulmalik Musba — Personal Portfolio',
-        description:
-          'Personal portfolio, research, projects, publications, and writing by Abdulmalik Musba.',
-        keywords: ['portfolio', 'research', 'engineering', 'writing'],
-      },
+      data: { ...DEFAULT_SEO_CONFIG, keywords: [...DEFAULT_SEO_CONFIG.keywords] },
     });
     console.log('Seeded default SeoConfig');
   }
@@ -509,7 +365,7 @@ async function runSeed(): Promise<void> {
   );
   const missingNavItems = DEFAULT_NAV_ITEMS.filter((item) => !existingHrefs.has(item.href));
   if (missingNavItems.length > 0) {
-    await prisma.navItem.createMany({ data: missingNavItems });
+    await prisma.navItem.createMany({ data: missingNavItems.map((item) => ({ ...item })) });
     console.log(`Seeded ${missingNavItems.length} default navigation item(s)`);
   }
 
@@ -524,10 +380,10 @@ async function runSeed(): Promise<void> {
         name: 'Admin',
         role: 'SUPER_ADMIN',
         isActive: true,
-        passwordHash: await hash(password as string, BCRYPT_ROUNDS),
+        passwordHash: await hash(resolution!.password, BCRYPT_ROUNDS),
       },
     });
-    console.log(`Seeded Super Admin ${email} (password from ADMIN_PASSWORD).`);
+    printPasswordNotice(resolution!, email);
     return;
   }
 
@@ -541,15 +397,26 @@ async function runSeed(): Promise<void> {
       await prisma.adminUser.update({ where: { id: existingSuperAdmin.id }, data: { email } });
       console.log(`Updated the Super Admin email to ${email} (a single Super Admin is enforced).`);
     }
-  } else if (!existingSuperAdmin.passwordHash) {
+  }
+
+  if (!existingSuperAdmin.passwordHash) {
     await prisma.adminUser.update({
       where: { id: existingSuperAdmin.id },
-      data: { isActive: true, passwordHash: await hash(password as string, BCRYPT_ROUNDS) },
+      data: { isActive: true, passwordHash: await hash(resolution!.password, BCRYPT_ROUNDS) },
     });
-    console.log(`Set a password hash for the existing Super Admin (${email}).`);
-  } else {
-    console.log('Super Admin already present — left unchanged.');
+    printPasswordNotice(resolution!, email);
+    return;
   }
+
+  if (!existingSuperAdmin.isActive) {
+    await prisma.adminUser.update({
+      where: { id: existingSuperAdmin.id },
+      data: { isActive: true },
+    });
+    console.log('Reactivated the Super Admin account.');
+  }
+
+  console.log('Super Admin already present — left unchanged.');
 }
 
 async function verifyState(strict: boolean): Promise<void> {
@@ -573,7 +440,6 @@ async function verifyState(strict: boolean): Promise<void> {
     prisma.seoConfig.count(),
     prisma.navItem.count(),
   ]);
-
   const summary = `superAdmins=${superAdminCount} settings=${settings} seo=${seo} nav=${nav}`;
 
   if (strict) {
@@ -596,13 +462,14 @@ async function verifyState(strict: boolean): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
+  const options = parseResetArgs(process.argv.slice(2));
   if (options.help) {
     console.log(HELP);
     return;
   }
 
-  const target = describeTarget();
+  const target = classifyTarget(process.env.DATABASE_URL);
+  preflightConfirmation(target, options);
   await assertConnection(target);
 
   if (!options.reset) {
