@@ -32,7 +32,10 @@ pnpm install
 cp .env.example .env          # then set DATABASE_URL etc.
 docker compose up -d          # local postgres + redis + minio + mailpit (§140.40–42)
 pnpm db:deploy                # apply migrations
-pnpm db:seed                  # idempotent; bootstraps the single super admin
+pnpm db:seed                  # idempotent; bootstraps the single super admin (needs ADMIN_PASSWORD)
+pnpm db:seed -- --reset       # empty every table, keep the schema + _prisma_migrations, re-seed
+pnpm db:seed:dry-run          # print the deletion summary without writing
+pnpm db:password              # reset the super admin password (NEW_ADMIN_PASSWORD)
 pnpm dev                      # web + api + admin in watch mode
 
 pnpm lint                     # eslint 9 flat config at the repo root
