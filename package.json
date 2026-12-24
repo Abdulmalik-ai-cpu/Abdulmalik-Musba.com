@@ -38,6 +38,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:reset": "tsx prisma/seed.ts --reset",
+    "db:seed:dry-run": "tsx prisma/seed.ts --reset --dry-run",
     "db:password": "tsx scripts/set-admin-password.ts",
     "db:reset": "prisma migrate reset --force",
     "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",

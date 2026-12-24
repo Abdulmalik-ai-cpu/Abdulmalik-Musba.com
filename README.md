@@ -23,8 +23,9 @@ pnpm install
 
 # 2. Configure environment
 cp .env.example .env
-#   Set DATABASE_URL, and optionally ADMIN_EMAIL / ADMIN_PASSWORD.
-#   If ADMIN_PASSWORD is unset the seed generates a strong password and prints it once.
+#   Set DATABASE_URL, ADMIN_PASSWORD, and optionally ADMIN_EMAIL.
+#   ADMIN_PASSWORD (8-200 chars) is required to create the super admin; it is
+#   hashed with bcrypt and never printed.
 
 # 3. Start PostgreSQL (any local instance works), e.g. with Docker:
 #    docker run -d --name portfolio-pg -p 5432:5432 \
@@ -35,6 +36,8 @@ cp .env.example .env
 pnpm db:deploy
 
 # 5. Seed configuration + super admin (idempotent — safe to run repeatedly)
+#    Windows (Anaconda Prompt): set "ADMIN_PASSWORD=your-strong-password"
+export ADMIN_PASSWORD='your-strong-password'
 pnpm db:seed
 
 # 6. Start everything (web :3000, api :3001, admin :3002)
@@ -59,8 +62,9 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
 | `pnpm db:migrate` | Create/apply a migration in development |
 | `pnpm db:deploy` | Apply committed migrations (safe to re-run) |
 | `pnpm db:seed` | Seed system configuration + super admin (idempotent) |
-| `pnpm db:seed:reset` | Wipe all data, then re-seed (new admin password) |
-| `pnpm db:password` | Set the Super Admin password directly (`NEW_ADMIN_PASSWORD`) |
+| `pnpm db:seed:reset` | Wipe all data, then re-seed (guarded; see `docs/operations/PRODUCTION-RESET.md`) |
+| `pnpm db:seed:dry-run` | Show what a reset would delete, without writing |
+| `pnpm db:password` | Set the Super Admin password directly (`NEW_ADMIN_PASSWORD`, `--revoke-sessions`) |
 | `pnpm db:reset` | Drop the database, re-apply migrations, re-seed |
 | `pnpm db:setup` | Migrate + seed in one step |
 | `pnpm db:schema:build` | Regenerate `supabase-schema.sql` after editing a migration |
@@ -69,6 +73,12 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
 Migrations and the seed are re-runnable: applying `prisma/migrations/*/migration.sql`
 or running `pnpm db:seed` twice is a no-op instead of an error. To rebuild a
 database from scratch (Prisma path) use `pnpm db:reset`.
+
+To empty a live database and restore only the bootstrap records, use
+`pnpm db:seed -- --reset`. Non-local targets require `--confirm=<database host>`
+and the whole operation runs in one transaction. The runbook — Supabase
+connection requirements, confirmation flow, verification queries and rollback
+limits — is `docs/operations/PRODUCTION-RESET.md`.
 
 ## Admin authentication
 
