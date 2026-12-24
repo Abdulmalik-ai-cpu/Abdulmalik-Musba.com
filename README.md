@@ -23,9 +23,9 @@ pnpm install
 
 # 2. Configure environment
 cp .env.example .env
-#   Set DATABASE_URL, ADMIN_PASSWORD, and optionally ADMIN_EMAIL.
-#   ADMIN_PASSWORD (8-200 chars) is required to create the super admin; it is
-#   hashed with bcrypt and never printed.
+#   Set DATABASE_URL, and optionally ADMIN_EMAIL / ADMIN_PASSWORD.
+#   ADMIN_PASSWORD (8-200 chars) is hashed with bcrypt and never stored in
+#   plaintext. When unset, a secure password is generated and printed once.
 
 # 3. Start PostgreSQL (any local instance works), e.g. with Docker:
 #    docker run -d --name portfolio-pg -p 5432:5432 \
@@ -65,14 +65,16 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
 | `pnpm db:seed:reset` | Wipe all data, then re-seed (guarded; see `docs/operations/PRODUCTION-RESET.md`) |
 | `pnpm db:seed:dry-run` | Show what a reset would delete, without writing |
 | `pnpm db:password` | Set the Super Admin password directly (`NEW_ADMIN_PASSWORD`, `--revoke-sessions`) |
-| `pnpm db:reset` | Drop the database, re-apply migrations, re-seed |
+| `pnpm test:db-reset` | Seed/reset guard tests (set `TEST_DATABASE_URL` for the database ones) |
 | `pnpm db:setup` | Migrate + seed in one step |
 | `pnpm db:schema:build` | Regenerate `supabase-schema.sql` after editing a migration |
 | `pnpm db:studio` | Open Prisma Studio |
 
 Migrations and the seed are re-runnable: applying `prisma/migrations/*/migration.sql`
 or running `pnpm db:seed` twice is a no-op instead of an error. To rebuild a
-database from scratch (Prisma path) use `pnpm db:reset`.
+database from scratch, drop and recreate the database, then run `pnpm db:deploy`
+and `pnpm db:seed`; the destructive `prisma migrate reset` wrapper is deliberately
+not part of the scripts anymore.
 
 To empty a live database and restore only the bootstrap records, use
 `pnpm db:seed -- --reset`. Non-local targets require `--confirm=<database host>`

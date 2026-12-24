@@ -16,10 +16,11 @@ Read the warnings in §9 before you run anything.
   out, and `pnpm install` completed.
 - The production database password, and a maintenance window you are allowed to
   use.
-- `ADMIN_PASSWORD` for the new Super Admin. Passwords must be 8–200 characters
-  (the same rule as `loginSchema` / `changePasswordSchema` in
-  `packages/validation`). The seed never prints the password and never generates
-  one silently.
+- `ADMIN_PASSWORD` for the new Super Admin, ideally set. Passwords must be 8–200
+  characters (the same rule as `loginSchema` / `changePasswordSchema` in
+  `packages/validation`). When it is unset the seed generates a cryptographically
+  secure password and prints it exactly once, because that is the only way to hand
+  it over. An existing password or hash is never printed.
 
 ## 2. Environment configuration
 
@@ -28,7 +29,7 @@ Set these in the shell that runs the command. Do not commit them to `.env`.
 | Variable             | Required                | Meaning                                                     |
 | -------------------- | ----------------------- | ----------------------------------------------------------- |
 | `DATABASE_URL`       | yes                     | PostgreSQL connection string for the target database        |
-| `ADMIN_PASSWORD`     | yes (reset)             | Password for the re-created Super Admin                     |
+| `ADMIN_PASSWORD`     | recommended             | Password for the re-created Super Admin; generated if unset |
 | `ADMIN_EMAIL`        | no                      | Super Admin email, defaults to `admin@abdulmalik-musba.com` |
 | `NEW_ADMIN_PASSWORD` | `pnpm db:password` only | Replacement password for the existing account               |
 
@@ -118,8 +119,12 @@ Behaviour:
 
 Safety properties of the implementation:
 
-- The target connection is validated first; a bad URL or credential fails with a
-  clear message and no writes.
+- A wrong `--confirm` host, and a production-like target with no `--confirm` in a
+  non-interactive shell, both abort *before* a connection is opened (`CI`,
+  `NODE_ENV=production`, `RAILWAY_ENVIRONMENT`, a non-local host and any Supabase
+  endpoint are treated as production-like).
+- The target connection is validated next; a bad URL or credential fails with a
+  clear message, a masked connection string and no writes.
 - Every table is emptied and re-seeded inside a single transaction with
   `SET LOCAL lock_timeout = '15s'`. A failure rolls back to the exact previous
   state; a busy database fails fast instead of hanging.
@@ -144,10 +149,23 @@ Safety properties of the implementation:
        (11 table(s) already empty and omitted above)
 
 [ok] Reset complete: 32 tables emptied and re-seeded.
-[ok] Super Admin: admin@example.com (password from ADMIN_PASSWORD, stored as a bcrypt hash).
+[ok] Super Admin: admin@example.com (password read from ADMIN_PASSWORD, stored as a bcrypt hash).
 [ok] Verified: superAdmins=1 settings=1 seo=1 nav=11 migrations=3
 Seed complete.
 ```
+
+When `ADMIN_PASSWORD` is unset, the same run ends with:
+
+```text
+[ok] Super Admin: admin@example.com (bcrypt hash stored).
+[warn] ADMIN_PASSWORD was not set, so a password was generated for this run.
+[warn] Generated password (shown once, never printed again): <24 characters>
+[warn] Store it now. Change it later with `pnpm db:password` (NEW_ADMIN_PASSWORD).
+```
+
+The generated value exists only in that line of output; nothing stores it in
+plaintext. Capture it before the terminal scrolls, or re-set it with
+`pnpm db:password`.
 
 ## 7. Verification queries
 
@@ -222,10 +240,38 @@ A full reset also resets the password: `ADMIN_PASSWORD` becomes the new password
 - Resetting logs every admin out (all `AuthSession` rows are deleted) and clears
   audit history, which may be a compliance problem. Export `AuditLog` first if it
   is retained elsewhere.
-- `pnpm db:reset` (`prisma migrate reset --force`) is a development command that
-  drops the schema. Never run it against production; use this document instead.
+- The destructive `prisma migrate reset --force` wrapper (`pnpm db:reset`) has been
+  removed from `package.json` on purpose: it drops the schema and is too easy to
+  point at the wrong database. Use this document for a schema-preserving reset, and
+  drop/recreate the database when you really want a blank one.
 - Never paste production credentials into `.env`, shell history or a ticket.
   Prefer a short-lived shell variable and close the terminal afterwards.
 - The seed refuses to run when the database is behind the migrations, has no
   migration history, or contains tables this project does not own. Treat those
   aborts as signals to investigate, not as obstacles to work around.
+
+## 10. Tests
+
+The guards and the workflow have their own suite:
+
+```bash
+# unit tests (no database needed): arg parsing, target classification,
+# confirmation matching, deletion plan, secret masking, password policy
+pnpm test:db-reset
+
+# full suite against an isolated database (never DATABASE_URL)
+export TEST_DATABASE_URL='postgresql://portfolio:portfolio_dev_password@localhost:5432/portfolio_reset_test'
+pnpm test:db-reset
+```
+
+The database-backed cases cover: normal seed and its idempotency, generated
+password hashing, dry run leaving data untouched, a full reset (content removed,
+`_prisma_migrations` preserved, defaults recreated, bcrypt verifies), the
+single-Super-Admin constraint, foreign-key cascade through `AuthSession`, rollback
+after an injected constraint failure, confirmation mismatch, the CI/non-interactive
+guard, and refusal of foreign tables. They skip themselves when
+`TEST_DATABASE_URL` is not set, so they can never reach a production database.
+
+Preserved by a reset, in one line: schema, tables, columns, types, indexes,
+constraints (including the single-Super-Admin partial unique index), extensions,
+sequences (reset to 1), and `_prisma_migrations`.

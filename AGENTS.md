@@ -32,7 +32,7 @@ pnpm install
 cp .env.example .env          # then set DATABASE_URL etc.
 docker compose up -d          # local postgres + redis + minio + mailpit (§140.40–42)
 pnpm db:deploy                # apply migrations
-pnpm db:seed                  # idempotent; bootstraps the single super admin (needs ADMIN_PASSWORD)
+pnpm db:seed                  # idempotent; bootstraps the single super admin (ADMIN_PASSWORD optional)
 pnpm db:seed -- --reset       # empty every table, keep the schema + _prisma_migrations, re-seed
 pnpm db:seed:dry-run          # print the deletion summary without writing
 pnpm db:password              # reset the super admin password (NEW_ADMIN_PASSWORD)
@@ -90,7 +90,8 @@ are hard gates, so keep `pnpm lint` green locally before pushing.
   `prisma/migrations/*/migration.sql` is guarded (`IF NOT EXISTS`, `DO $$ ...
   duplicate_object`, `pg_constraint` lookups) and `prisma/seed.ts` only inserts
   what is missing, so both can be applied any number of times. Keep new
-  migrations idempotent; `pnpm db:reset` relies on it and CI re-applies the SQL.
+  migrations idempotent; `pnpm db:seed -- --reset` relies on it and CI re-applies
+  the SQL.
 - **`supabase-schema.sql` is generated.** It embeds the SHA-256 checksum of each
   migration, so after adding or editing a migration run `pnpm db:schema:build`.
   Hand-editing it desynchronises Prisma's history rows.
