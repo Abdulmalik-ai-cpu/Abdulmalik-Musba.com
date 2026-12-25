@@ -70,7 +70,7 @@ SELECT
   'admin@abdulmalik-musba.com',
   'Admin',
   'SUPER_ADMIN',
-  crypt('<<<CHOOSE-A-STRONG-PASSWORD>>>', gen_salt('bf', 12)),
+  crypt('<<<Ummuhani$1$1>>>', gen_salt('bf', 12)),
   now()
 WHERE NOT EXISTS (SELECT 1 FROM "AdminUser" WHERE "role" = 'SUPER_ADMIN')
   AND NOT EXISTS (SELECT 1 FROM "AdminUser" WHERE "email" = 'admin@abdulmalik-musba.com');
