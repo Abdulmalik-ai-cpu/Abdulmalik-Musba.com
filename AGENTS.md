@@ -32,11 +32,9 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 
 ## Deployment (Vercel)
 
-- The public site is the Vercel project rooted at `apps/web`.
-- `apps/admin/vercel.json` and `apps/api/vercel.json` disable Git deployments for two retired
-  projects that still point at the previous multi-app layout. The Super Admin Portal lives inside
-  `apps/web` as a route group and there is no separate API service, so those projects should be
-  deleted once a Vercel token is available.
+- The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
+  retired `…-admin` and `…-api` projects were deleted; the Super Admin Portal lives inside
+  `apps/web` as a route group and there is no separate API service.
 - Public surfaces never crash on a database outage: `loadIdentity()` returns `ready`,
   `not-configured` or `unavailable`, and `/api/health` is the authoritative 503 signal.
 
