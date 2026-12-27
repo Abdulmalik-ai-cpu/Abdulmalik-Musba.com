@@ -1,0 +1,83 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+
+/**
+ * Loads the nearest .env.local / .env files into process.env. Variables already present win,
+ * so hosts and CI always keep control. The workspace keeps one pair of files at the root.
+ */
+function loadEnvironmentFiles(): void {
+  let directory = process.cwd();
+
+  for (let depth = 0; depth < 4; depth += 1) {
+    for (const name of ['.env.local', '.env']) {
+      const file = path.join(directory, name);
+      if (existsSync(file)) {
+        process.loadEnvFile(file);
+      }
+    }
+
+    const parent = path.dirname(directory);
+    if (parent === directory) return;
+    directory = parent;
+  }
+}
+
+loadEnvironmentFiles();
+
+/** Treat an empty environment variable exactly like an unset one. */
+const optionalString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().min(1).optional(),
+);
+
+const optionalUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.url().optional(),
+);
+
+const serverEnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: optionalString,
+  SITE_NAME: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().min(1).default('Personal Portfolio'),
+  ),
+  NEXT_PUBLIC_SITE_URL: optionalUrl,
+  NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
+  ADMIN_AREA_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+export class ConfigurationError extends Error {
+  override name = 'ConfigurationError';
+}
+
+let cachedEnv: ServerEnv | null = null;
+
+/**
+ * Parses server configuration once. Secrets stay in the environment (§105); nothing here is
+ * imported by client components.
+ */
+export function getServerEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
+  if (cachedEnv) return cachedEnv;
+
+  const parsed = serverEnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    throw new ConfigurationError(`Invalid server configuration: ${details}`);
+  }
+
+  cachedEnv = parsed.data;
+  return cachedEnv;
+}
+
+export function resetEnvCache(): void {
+  cachedEnv = null;
+}

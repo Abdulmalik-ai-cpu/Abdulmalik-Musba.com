@@ -1,0 +1,146 @@
+/**
+ * Value domains shared by the database, the application layer and the UI.
+ * Each list mirrors a PostgreSQL enum in database/migrations/0001_enumerations.sql;
+ * packages/database/tests/schema.test.ts fails if they drift apart (§103, §104).
+ */
+
+export const visibilityValues = ['PUBLIC', 'UNLISTED', 'PRIVATE', 'ADMIN_ONLY'] as const;
+export type Visibility = (typeof visibilityValues)[number];
+
+export const documentVisibilityValues = ['PUBLIC', 'PRIVATE', 'ADMIN_ONLY'] as const;
+export type DocumentVisibility = (typeof documentVisibilityValues)[number];
+
+export const recordStatusValues = [
+  'PLANNED',
+  'ONGOING',
+  'COMPLETED',
+  'PAUSED',
+  'WITHDRAWN',
+  'ARCHIVED',
+] as const;
+export type RecordStatus = (typeof recordStatusValues)[number];
+
+export const articleStatusValues = [
+  'DRAFT',
+  'IN_REVIEW',
+  'SCHEDULED',
+  'PUBLISHED',
+  'UNPUBLISHED',
+  'ARCHIVED',
+] as const;
+export type ArticleStatus = (typeof articleStatusValues)[number];
+
+export const biographyKindValues = ['SHORT', 'LONG'] as const;
+export type BiographyKind = (typeof biographyKindValues)[number];
+
+export const languageProficiencyValues = [
+  'NATIVE',
+  'FLUENT',
+  'PROFESSIONAL',
+  'INTERMEDIATE',
+  'BASIC',
+] as const;
+export type LanguageProficiency = (typeof languageProficiencyValues)[number];
+
+export const organizationKindValues = [
+  'UNIVERSITY',
+  'EMPLOYER',
+  'COMPANY',
+  'RESEARCH_INSTITUTE',
+  'NONPROFIT',
+  'GOVERNMENT',
+  'OTHER',
+] as const;
+export type OrganizationKind = (typeof organizationKindValues)[number];
+
+export const educationLevelValues = [
+  'SECONDARY',
+  'UNDERGRADUATE',
+  'POSTGRADUATE',
+  'DOCTORAL',
+  'POSTDOCTORAL',
+  'PROFESSIONAL',
+  'OTHER',
+] as const;
+export type EducationLevel = (typeof educationLevelValues)[number];
+
+export const employmentTypeValues = [
+  'FULL_TIME',
+  'PART_TIME',
+  'CONTRACT',
+  'INTERNSHIP',
+  'FREELANCE',
+  'VOLUNTEER',
+  'OTHER',
+] as const;
+export type EmploymentType = (typeof employmentTypeValues)[number];
+
+export const publicationTypeValues = [
+  'JOURNAL_ARTICLE',
+  'CONFERENCE_PAPER',
+  'BOOK',
+  'BOOK_CHAPTER',
+  'PREPRINT',
+  'TECHNICAL_REPORT',
+  'THESIS',
+  'POSTER',
+  'DATASET',
+  'OTHER',
+] as const;
+export type PublicationType = (typeof publicationTypeValues)[number];
+
+export const skillProficiencyValues = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const;
+export type SkillProficiency = (typeof skillProficiencyValues)[number];
+
+export const achievementKindValues = [
+  'AWARD',
+  'HONOR',
+  'RECOGNITION',
+  'MILESTONE',
+  'OTHER',
+] as const;
+export type AchievementKind = (typeof achievementKindValues)[number];
+
+export const externalProfileKindValues = [
+  'ORCID',
+  'GOOGLE_SCHOLAR',
+  'GITHUB',
+  'LINKEDIN',
+  'WEBSITE',
+  'PERSONAL_DOMAIN',
+  'REPOSITORY',
+  'OTHER',
+] as const;
+export type ExternalProfileKind = (typeof externalProfileKindValues)[number];
+
+export const externalLinkKindValues = [
+  'REPOSITORY',
+  'LIVE_SITE',
+  'DOI',
+  'VIDEO',
+  'SLIDES',
+  'DATASET',
+  'ARTICLE',
+  'PROFILE',
+  'DOCUMENT',
+  'OTHER',
+] as const;
+export type ExternalLinkKind = (typeof externalLinkKindValues)[number];
+
+export const mediaKindValues = ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'ARCHIVE', 'OTHER'] as const;
+export type MediaKind = (typeof mediaKindValues)[number];
+
+export const mediaRoleValues = ['COVER', 'GALLERY', 'ATTACHMENT', 'ICON'] as const;
+export type MediaRole = (typeof mediaRoleValues)[number];
+
+export const documentKindValues = [
+  'CV',
+  'RESUME',
+  'CERTIFICATE',
+  'TRANSCRIPT',
+  'PUBLICATION',
+  'REPORT',
+  'PRESENTATION',
+  'OTHER',
+] as const;
+export type DocumentKind = (typeof documentKindValues)[number];
