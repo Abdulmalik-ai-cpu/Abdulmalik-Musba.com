@@ -1,19 +1,11 @@
 import 'server-only';
 
 import { getServerEnv } from '@portfolio/config';
-import {
-  DatabaseNotConfiguredError,
-  getCanonicalIdentity,
-  getDefaultPool,
-} from '@portfolio/database';
-import type { CanonicalIdentity, MediaReference } from '@portfolio/domain';
+import { getCanonicalIdentity, getDefaultPool } from '@portfolio/database';
+import type { MediaReference } from '@portfolio/domain';
 import { buildPublicStorageUrl } from '@portfolio/utilities';
 import { cache } from 'react';
-
-export interface IdentityLoadResult {
-  identity: CanonicalIdentity | null;
-  databaseReady: boolean;
-}
+import { classifyIdentityError, type IdentityLoadResult } from '@/lib/identity-result';
 
 /**
  * Loads the canonical identity once per request. Every surface reads identity through this
@@ -21,13 +13,13 @@ export interface IdentityLoadResult {
  */
 export const loadIdentity = cache(async (): Promise<IdentityLoadResult> => {
   try {
-    const identity = await getCanonicalIdentity(getDefaultPool());
-    return { identity, databaseReady: true };
+    return { status: 'ready', identity: await getCanonicalIdentity(getDefaultPool()) };
   } catch (error) {
-    if (error instanceof DatabaseNotConfiguredError) {
-      return { identity: null, databaseReady: false };
+    const status = classifyIdentityError(error);
+    if (status === 'unavailable') {
+      console.error('[identity] content source unavailable', error);
     }
-    throw error;
+    return { status };
   }
 });
 

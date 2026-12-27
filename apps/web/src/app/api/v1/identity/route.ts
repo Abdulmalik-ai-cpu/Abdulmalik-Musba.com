@@ -8,14 +8,18 @@ export const dynamic = 'force-dynamic';
  * Only public fields are returned: no storage ids beyond the profile reference, no admin data.
  */
 export async function GET() {
-  const { identity, databaseReady } = await loadIdentity();
+  const result = await loadIdentity();
 
-  if (!databaseReady) {
-    return NextResponse.json(
-      { error: 'content_source_not_configured' },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
-    );
+  if (result.status !== 'ready') {
+    const error =
+      result.status === 'not-configured'
+        ? 'content_source_not_configured'
+        : 'content_source_unavailable';
+
+    return NextResponse.json({ error }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
+
+  const { identity } = result;
 
   if (!identity) {
     return NextResponse.json(

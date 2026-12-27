@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { identity, databaseReady } = await loadIdentity();
+  const result = await loadIdentity();
 
-  if (!databaseReady) {
+  if (result.status === 'not-configured') {
     return (
       <section className="empty-state" aria-labelledby="not-connected">
         <h1 id="not-connected">This portfolio is not connected yet</h1>
@@ -22,6 +22,20 @@ export default async function HomePage() {
       </section>
     );
   }
+
+  if (result.status === 'unavailable') {
+    return (
+      <section className="empty-state" aria-labelledby="content-unavailable">
+        <h1 id="content-unavailable">Content is temporarily unavailable</h1>
+        <p className="muted">
+          The content source cannot be read right now. Nothing is shown rather than showing
+          out-of-date or placeholder content.
+        </p>
+      </section>
+    );
+  }
+
+  const { identity } = result;
 
   if (!identity) {
     return (

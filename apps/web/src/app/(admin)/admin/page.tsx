@@ -19,6 +19,7 @@ interface TableCount {
 
 async function loadFoundationStatus(): Promise<
   | { configured: false }
+  | { configured: true; error: string }
   | {
       configured: true;
       migrations: { applied: number; schemaReady: boolean };
@@ -81,7 +82,7 @@ async function loadFoundationStatus(): Promise<
     if (error instanceof DatabaseNotConfiguredError) {
       return { configured: false };
     }
-    throw error;
+    return { configured: true, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -98,6 +99,16 @@ export default async function AdminFoundationPage() {
         <h1>Foundation status</h1>
         <p className="status-bad">Database not configured</p>
         <p className="muted">Set DATABASE_URL before enabling the admin area.</p>
+      </section>
+    );
+  }
+
+  if ('error' in status) {
+    return (
+      <section>
+        <h1>Foundation status</h1>
+        <p className="status-bad">Database unreachable</p>
+        <p className="muted">{status.error}</p>
       </section>
     );
   }
