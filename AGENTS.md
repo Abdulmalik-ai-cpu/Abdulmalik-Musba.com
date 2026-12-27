@@ -18,8 +18,27 @@ npm run db:reset -- --yes  # destructive, dev/test databases only
 npm test              # Vitest; needs PostgreSQL from TEST_DATABASE_URL
 ```
 
-Local database: `portfolio_dev`, role `portfolio`/`portfolio` on 127.0.0.1:5432. Docker is not
-available in this environment; PostgreSQL runs natively.
+Local database: `portfolio_dev` and `portfolio_test`, role `portfolio` on 127.0.0.1:5432. There is
+no native PostgreSQL in this image and containers do not survive a sandbox rebuild:
+
+```bash
+sudo dockerd > /tmp/dockerd.log 2>&1 &
+sudo docker run -d --name portfolio-db -e POSTGRES_USER=portfolio \
+  -e POSTGRES_PASSWORD=devpassword -e POSTGRES_HOST_AUTH_METHOD=trust \
+  -p 5432:5432 postgres:16-alpine
+sudo docker exec portfolio-db psql -U portfolio -d postgres \
+  -c "create database portfolio_dev;" -c "create database portfolio_test;"
+```
+
+## Deployment (Vercel)
+
+- The public site is the Vercel project rooted at `apps/web`.
+- `apps/admin/vercel.json` and `apps/api/vercel.json` disable Git deployments for two retired
+  projects that still point at the previous multi-app layout. The Super Admin Portal lives inside
+  `apps/web` as a route group and there is no separate API service, so those projects should be
+  deleted once a Vercel token is available.
+- Public surfaces never crash on a database outage: `loadIdentity()` returns `ready`,
+  `not-configured` or `unavailable`, and `/api/health` is the authoritative 503 signal.
 
 ## Conventions
 
