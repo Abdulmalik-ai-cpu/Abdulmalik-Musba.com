@@ -258,3 +258,147 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Super Admin Portal (§32, §33). Shares the confirmed palette; no new colour values. */
+.admin-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding-block-end: var(--space-s);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-m);
+}
+
+.admin-nav a {
+  color: var(--color-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-nav a:hover,
+.admin-nav a:focus-visible {
+  text-decoration: underline;
+}
+
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.auth-card {
+  max-width: 32rem;
+  margin: var(--space-xl) auto;
+  padding: var(--space-l);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  margin-block: var(--space-m);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  font-weight: 600;
+}
+
+.field input {
+  font: inherit;
+  font-weight: 400;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+}
+
+.field input:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.button {
+  align-self: flex-start;
+  font: inherit;
+  font-weight: 600;
+  padding: var(--space-xs) var(--space-m);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: var(--color-navy);
+  color: var(--color-white);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button--quiet {
+  background: var(--color-surface);
+  color: var(--color-navy);
+  border-color: var(--color-border);
+}
+
+.button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.notice {
+  padding: var(--space-s);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.notice--ok {
+  border-color: #0a6b3d;
+  color: #0a6b3d;
+}
+
+.notice--bad {
+  border-color: #a11616;
+  color: #a11616;
+}
+
+.secret {
+  display: inline-block;
+  padding: var(--space-2xs) var(--space-xs);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+.definition-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2xs) var(--space-m);
+}
+
+.definition-list dt {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.definition-list dd {
+  margin: 0;
+}

@@ -1,14 +1,19 @@
 import {
   DatabaseNotConfiguredError,
   checkDatabaseHealth,
+  countAuditEntries,
   getDefaultPool,
+  listAuditEntries,
 } from '@portfolio/database';
+import { getAdminPageSession } from '@/lib/security/page-session';
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Foundation status',
+  title: 'Dashboard',
   robots: { index: false, follow: false },
 };
 
@@ -87,70 +92,113 @@ async function loadFoundationStatus(): Promise<
 }
 
 /**
- * Temporary foundation diagnostic (Group A). It reports real database state and is replaced by
- * the authenticated Super Admin Portal in Groups B and C.
+ * The dashboard shows real state only (§32, §131): the authenticated principal, the schema and
+ * row counts, and the most recent audited actions. No sample statistics.
  */
-export default async function AdminFoundationPage() {
-  const status = await loadFoundationStatus();
+export default async function AdminDashboardPage() {
+  const session = await getAdminPageSession();
+  if (!session) redirect('/admin/login');
 
-  if (!status.configured) {
-    return (
-      <section>
-        <h1>Foundation status</h1>
-        <p className="status-bad">Database not configured</p>
-        <p className="muted">Set DATABASE_URL before enabling the admin area.</p>
-      </section>
-    );
-  }
-
-  if ('error' in status) {
-    return (
-      <section>
-        <h1>Foundation status</h1>
-        <p className="status-bad">Database unreachable</p>
-        <p className="muted">{status.error}</p>
-      </section>
-    );
-  }
+  const [status, auditEntries, auditCount] = await Promise.all([
+    loadFoundationStatus(),
+    listAuditEntries(getDefaultPool(), { limit: 5 }).catch(() => []),
+    countAuditEntries(getDefaultPool()).catch(() => 0),
+  ]);
 
   return (
-    <section>
-      <h1>Foundation status</h1>
-      <p className="muted">
-        Real state of the content database. This page is a temporary diagnostic surface and is not
-        the Super Admin Portal.
-      </p>
+    <div className="admin-stack">
+      <section>
+        <h1>Dashboard</h1>
+        <p className="muted">
+          This portal acts on the same database as the public site. Everything below is read from
+          it directly.
+        </p>
+        <dl className="definition-list">
+          <dt>Account</dt>
+          <dd>{session.principal.email}</dd>
+          <dt>Role</dt>
+          <dd>{session.principal.role}</dd>
+          <dt>Second factor</dt>
+          <dd>
+            {session.mfaEnabled ? 'Enrolled' : 'Not enrolled'} ·{' '}
+            <Link href="/admin/security">manage security</Link>
+          </dd>
+          <dt>Session expires</dt>
+          <dd>{session.expiresAt.toISOString()}</dd>
+        </dl>
+      </section>
 
-      <h2>Schema</h2>
-      <p>
-        <span className={status.migrations.schemaReady ? 'status-ok' : 'status-bad'}>
-          {status.migrations.applied} migrations applied
-        </span>
-      </p>
+      <section>
+        <h2>Content database</h2>
+        {!status.configured ? (
+          <p className="status-bad">Database not configured. Set DATABASE_URL.</p>
+        ) : 'error' in status ? (
+          <>
+            <p className="status-bad">Database unreachable</p>
+            <p className="muted">{status.error}</p>
+          </>
+        ) : (
+          <>
+            <p>
+              <span className={status.migrations.schemaReady ? 'status-ok' : 'status-bad'}>
+                {status.migrations.applied} migrations applied
+              </span>
+            </p>
+            <table className="data-table">
+              <caption
+                className="small muted"
+                style={{ textAlign: 'left', padding: '0 0 var(--space-xs)' }}
+              >
+                Row counts, including drafts, private and archived records
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Entity</th>
+                  <th scope="col">Rows</th>
+                </tr>
+              </thead>
+              <tbody>
+                {status.counts.map((entry) => (
+                  <tr key={entry.label}>
+                    <td>{entry.label}</td>
+                    <td>{entry.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
 
-      <h2>Records</h2>
-      <table className="data-table">
-        <caption
-          className="small muted"
-          style={{ textAlign: 'left', paddingBottom: 'var(--space-xs)' }}
-        >
-          Row counts, including drafts and archived records
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Entity</th>
-            <th scope="col">Rows</th>
-          </tr>
-        </thead>
-        <tbody>
-          {status.counts.map((entry) => (
-            <tr key={entry.label}>
-              <td>{entry.label}</td>
-              <td>{entry.count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+      <section>
+        <h2>Recent activity</h2>
+        <p className="muted">
+          {auditCount} audited {auditCount === 1 ? 'entry' : 'entries'} in total. Open the{' '}
+          <Link href="/admin/audit">audit log</Link> for the full trail.
+        </p>
+        {auditEntries.length === 0 ? (
+          <p className="muted">Nothing has been recorded yet.</p>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col">Actor</th>
+                <th scope="col">When</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditEntries.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{entry.action}</td>
+                  <td>{entry.actorEmail ?? '—'}</td>
+                  <td>{entry.createdAt.toISOString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
   );
 }
