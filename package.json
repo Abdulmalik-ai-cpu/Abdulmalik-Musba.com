@@ -23,7 +23,10 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "db:status": "tsx scripts/db-status.ts",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "auth:create-admin": "tsx scripts/auth-create-admin.ts",
+    "auth:recover": "tsx scripts/auth-recover.ts",
+    "auth:reset-mfa": "tsx scripts/auth-reset-mfa.ts"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
