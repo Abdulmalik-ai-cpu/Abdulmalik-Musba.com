@@ -64,7 +64,15 @@ test can supply a pool without the query code depending on `pg`.
 Database checks enforce that `end_date >= start_date`, that a current record has no end date,
 and that `is_current` agrees with the `ONGOING` status. Articles use the publishing lifecycle
 (`DRAFT`, `IN_REVIEW`, `SCHEDULED`, `PUBLISHED`, `ARCHIVED`) instead of the record lifecycle and
-require a publish moment once scheduled or published.
+require a publish moment once scheduled or published. That lifecycle is why `article` carries two
+of the three checks rather than three: there is no status/`is_current` agreement to enforce.
+
+### Role (§7)
+
+Role is not a separate register. The role held is the `experience` row — organization,
+`role_title`, dates, status, visibility, evidence — and a `role` table would store the same fact
+twice. The reasoning and the two conditions that would change it are in
+[ADR 0004](../decisions/0004-content-model.md).
 
 ### Relationships (§19)
 
@@ -100,9 +108,25 @@ lifetimes, throttling, recovery, hardening — are in [security.md](./security.m
 6. Admin handlers validate the session cookie against the database, check the permission, then
    delegate to the same repositories. Nothing about the admin area changes the public reads.
 
+## Deferred by decision
+
+- **Talks, Services, Certifications, Events (D4).** Registered by the owner as out of the MVP;
+  the site shows nothing for them until they are built. Awards are not deferred: D4 carries them
+  as `achievement` rows with kind `AWARD`.
+- **Entities owned by later groups.** `Page`, `PageSection`, `NavigationItem` and `SiteSetting`
+  belong to Group C; `SEORecord` to Group E; `ContactSubmission` to Group F. They are listed in
+  §27 as "may include" and adding them before their group would mean building half a feature.
+- **No event layer (§55).** Nothing in Groups A or B needs a side effect outside its transaction,
+  so the audit trail carries the record and no bus exists. [ADR 0001](../decisions/0001-foundation-choices.md)
+  states when to revisit.
+
 ## Deliberate omissions
 
 Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
 Group B added them. Still missing by design: CMS editing forms, design-system components, search,
 sitemaps, contact delivery, analytics. Media *storage* waits for the Supabase project; the upload
 intake validates files and refuses to pretend otherwise.
+
+The decisions behind the shape above are recorded one file per decision in
+[`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,
+0004 content model.
