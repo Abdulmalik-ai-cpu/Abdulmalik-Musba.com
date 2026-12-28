@@ -44,7 +44,11 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   only its SHA-256 hash. Idle 30 minutes, absolute 720 minutes, both configurable.
 - `packages/security/src/auth/service.ts` is the only place that writes sessions, the throttle
   ledger, recovery tokens and audit entries.
-- Model and rationale: `docs/architecture/security.md`, `docs/decisions/0002-*.md`.
+- Successful sign-ins land in `admin_login_attempt` alongside failures, so `/admin/security` can
+  answer "was that me?". API requests emit one access-log line (request id, method, path) and no
+  query, header or body content.
+- Model and rationale: `docs/architecture/security.md`, `docs/decisions/0002-*.md`, and the
+  runbook in `docs/security/incident-response.md` for anything that goes wrong.
 
 ## Deployment (Vercel)
 

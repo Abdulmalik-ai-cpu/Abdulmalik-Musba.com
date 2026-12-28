@@ -63,6 +63,13 @@ The ledger `admin_login_attempt` records the email hash, IP hash, outcome and ti
 - 10 consecutive failures on the account → lock for 15 minutes → 429 `account_locked`.
 - A successful login resets the failure counter.
 
+## Sign-in monitoring
+
+`/admin/security` shows the ten most recent attempts from the ledger with their outcome, time and
+a truncated source hash, plus the number of failures in the last 24 hours. From three failures up
+the page raises a warning that names the two actions worth taking — change the password, revoke the
+sessions. Successful sign-ins are recorded too, so "was that me?" has an answer.
+
 ## Audit trail
 
 `audit_log` is append-only and written by the service, not by the client.
@@ -73,6 +80,8 @@ The ledger `admin_login_attempt` records the email hash, IP hash, outcome and ti
   `MEDIA_UPLOAD_VALIDATED`, `MEDIA_UPLOAD_REJECTED`.
 - Metadata is redacted on the way in: keys matching `password|secret|token|authorization|cookie`
   (and any `*_hash` value that looks like a credential) are replaced with `[redacted]`.
+- Where a change has a before and an after, the entry carries both — as shape, not content: the
+  private record logs which fields were filled before and after an edit, never their values.
 - The trail is readable at `/admin/audit` and `GET /api/v1/admin/audit` by an authorized session.
 
 ## Account recovery
@@ -115,6 +124,11 @@ role later is a one-line change.
 - Storage itself needs the Supabase project (D2), which is not provisioned yet. A valid file is
   therefore answered with 503 `storage_not_configured` — the endpoint refuses rather than
   pretending the upload succeeded.
+- Malware scanning (§37) is a decision, not an omission: until a bucket exists nothing is written,
+  and the scan hook belongs at the storage milestone, where it runs between the signature check and
+  the object write. Recorded here so the gap is visible rather than forgotten.
+- When storage lands, files are private objects served through short-lived signed URLs, never a
+  public bucket path, and the audit entry for an upload records the id and the type, not the bytes.
 
 ## Transport hardening
 
@@ -124,6 +138,9 @@ role later is a one-line change.
   `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Frame-Options: DENY`.
 - `/admin` and `/api/v1/admin` are `no-store` and `noindex`.
 - Error responses carry a code, never a stack trace or a query.
+- Every API request is logged once as a JSON line — request id, method, path, time — and answered
+  with the same `x-request-id`. The query string, headers, body and caller address are deliberately
+  absent, so a token in a URL cannot reach the log (§57, §120).
 
 ## Privacy
 
@@ -157,17 +174,26 @@ npm run auth:reset-mfa -- --email owner@example.com      # clears a lost authent
 ## Tests that hold this together
 
 - `packages/security/tests/*` — password policy, TOTP, tokens, crypto, CSRF, uploads, throttle,
-  and the full authentication service against a real database (23 cases).
+  and the full authentication service against a real database (25 cases, including sign-in
+  monitoring).
 - `apps/web/tests/admin-route-guards.test.ts` — reads the route tree and fails if an admin handler
   is added without a session/permission guard or an origin check.
 - `apps/web/tests/admin-api.test.ts` — drives the real route handlers: CSRF rejection, 401s,
   hardened cookie, rate limiting, logout revocation, unsafe upload rejection.
 - `apps/web/tests/security-cookies.test.ts` — cookie flags and secure-context decision.
+- `apps/web/tests/access-log.test.ts` — one log line per API request, none for pages, and no
+  query, header or body content in the record.
 
 ## Known gaps (by design, not by accident)
 
 - Multi-account administration, invitations and password reset email: one owner only.
 - WebAuthn/passkeys and recovery codes: TOTP only.
-- Upload storage and image processing: blocked on the Supabase project (D2).
+- Upload storage, malware scanning and signed URLs: blocked on the Supabase project (D2).
 - Identity-provider SSO and rate limiting per IP at the edge: out of scope for the single-owner
   site.
+
+## Incident response
+
+The runbook for a compromised account, stolen credentials, a malicious upload, a data breach, a
+compromised integration and an accidental deletion lives in
+[`docs/security/incident-response.md`](../security/incident-response.md) (§113).

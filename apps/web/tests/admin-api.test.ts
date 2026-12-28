@@ -254,12 +254,35 @@ describe('private personal data', () => {
     expect(entries[0]?.action).toBe('PRIVATE_DATA_UPDATED');
     expect(JSON.stringify(entries[0]?.metadata)).not.toContain(PRIVATE.legalName);
 
+    const states = await pool.query<{
+      previous_state: Record<string, boolean>;
+      resulting_state: Record<string, boolean>;
+    }>('select previous_state, resulting_state from audit_log order by created_at desc limit 1');
+    expect(states.rows[0]?.previous_state).toMatchObject({ legalName: false, notes: false });
+    expect(states.rows[0]?.resulting_state).toMatchObject({ legalName: true, notes: true });
+    expect(JSON.stringify(states.rows[0])).not.toContain(PRIVATE.legalName);
+
     const { GET: publicIdentity } = await import('@/app/api/v1/identity/route');
     const identity = await publicIdentity();
     const body = await identity.text();
     expect(body).not.toContain(PRIVATE.legalName);
     expect(body).not.toContain(PRIVATE.phone);
     expect(body).not.toContain(PRIVATE.emergencyContact);
+  });
+
+  it('records what changed between two edits without recording the content', async () => {
+    const token = await signIn();
+    expect((await privateDataPut(putRequest(token, PRIVATE))).status).toBe(200);
+    expect((await privateDataPut(putRequest(token, { ...PRIVATE, phone: null }))).status).toBe(200);
+
+    const states = await pool.query<{
+      previous_state: Record<string, boolean>;
+      resulting_state: Record<string, boolean>;
+    }>('select previous_state, resulting_state from audit_log order by created_at desc limit 1');
+
+    expect(states.rows[0]?.previous_state).toMatchObject({ phone: true });
+    expect(states.rows[0]?.resulting_state).toMatchObject({ phone: false });
+    expect(JSON.stringify(states.rows[0])).not.toContain(PRIVATE.phone);
   });
 
   it('rejects an impossible date of birth', async () => {
