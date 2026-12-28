@@ -47,8 +47,8 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - Successful sign-ins land in `admin_login_attempt` alongside failures, so `/admin/security` can
   answer "was that me?". API requests emit one access-log line (request id, method, path) and no
   query, header or body content.
-- Model and rationale: `docs/architecture/security.md`, `docs/decisions/0002-*.md`, and the
-  runbook in `docs/security/incident-response.md` for anything that goes wrong.
+- Model and rationale: `docs/architecture/security.md`, ADR `0002`, and the runbook in
+  `docs/security/incident-response.md` for anything that goes wrong.
 
 ## Deployment (Vercel)
 
@@ -62,14 +62,15 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 
 - Migrations are append-only SQL in `database/migrations`. Editing an applied file fails the
   checksummed runner; add a new migration instead.
-- Time-aware entities must carry the §7 field set and the three check constraints
-  (`*_period_valid`, `*_current_open`, `*_status_current_consistent`).
+- Time-aware entities must carry the §7 field set and the record-lifecycle checks
+  (`*_period_valid`, `*_current_open`, `*_status_current_consistent`). Articles are the one
+  exception: their `status` is the publishing lifecycle, so `article` carries the first two only.
 - TypeScript value domains in `packages/domain/src/enums.ts` must match PostgreSQL enums;
   `packages/database/tests/schema.test.ts` compares them.
 - Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null`, and for articles
   `status = 'PUBLISHED' and published_at <= now()`.
 - Never commit owner content or fixtures: the site must show honest empty states until real
-  data exists.
+  data exists. `database/seeds` stays empty; its README says why.
 - `/admin` stays unreachable unless `ADMIN_AREA_ENABLED=true`. Every admin route is guarded:
   pages in the portal layout, API handlers with `authorizeAdminRequest`, state changes with
   `assertRequestOrigin`.

@@ -1,9 +1,10 @@
-# Personal Portfolio — Foundation (Group A)
+# Personal Portfolio
 
 A long-life personal portfolio platform built as a modular monolith. This repository currently
-implements **Sub-Master A: foundation architecture and data model**. Authentication, the Super
-Admin Portal, the public design system, search/SEO, integrations and deployment belong to later
-groups and are intentionally absent.
+implements **Sub-Master A: foundation architecture and data model** and **Sub-Master B: security,
+authentication and privacy**. The Super Admin Portal and CMS (C), the public design system (D),
+search and SEO (E), integrations (F), operations (G) and the production audit (H) are next, in
+that order.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -24,13 +25,17 @@ real data.
 ## Repository layout
 
 ```
-apps/web                    Next.js application (public site shell, health API, admin guard)
+apps/web                    Next.js application: public site shell, health and identity APIs,
+                            admin portal and admin APIs
 packages/domain             Framework-free types and value domains (§7, §103)
 packages/config             Server configuration, section registry, navigation (§9, §51)
 packages/utilities          Period formatting, text and storage helpers
 packages/validation         Zod schemas mirroring the database rules (§103)
 packages/database           pg pool, migration runner, repositories (§60, §118)
+packages/security           scrypt, TOTP, tokens, AES-GCM, CSRF and origin guards, upload
+                            policy, and the authentication service (§34–§36, §112)
 database/migrations         Ordered SQL migrations, the schema source of truth
+database/seeds              Empty by design; see its README
 scripts                     Migration, reset and status CLIs
 tests                       Vitest global setup shared by all packages
 docs                        Architecture, decisions and development notes
@@ -75,9 +80,13 @@ npm run dev                       # http://localhost:12000
 | `NEXT_PUBLIC_SITE_URL`          | optional | Canonical origin used for metadata.              |
 | `SITE_NAME`                     | optional | Fallback site name; real identity comes from DB. |
 | `NEXT_PUBLIC_SUPABASE_URL`      | optional | Storage base URL for public media.               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | optional | Reserved for Group B.                            |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | optional | Reserved for the storage milestone (D2).         |
 | `SUPABASE_SERVICE_ROLE_KEY`     | optional | Server-only; never prefix with `NEXT_PUBLIC_`.   |
-| `ADMIN_AREA_ENABLED`            | no       | Must stay `false` until Group B authentication.  |
+| `ADMIN_AREA_ENABLED`            | no       | Opens `/admin`; a signed-in session is still required. |
+| `AUTH_ENCRYPTION_KEY`           | for MFA  | 32 bytes, base64 or hex (`openssl rand -base64 32`). |
+| `ADMIN_IDENTIFIER_SALT`         | recommended | Keys the hashes of admin emails and addresses. |
+| `ADMIN_SESSION_IDLE_MINUTES`    | no (30)  | Idle session lifetime.                           |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES`| no (720) | Absolute session lifetime.                       |
 
 One `.env.local` at the repository root is read by the app, the CLI scripts and the tests.
 Variables already present in the environment always win, so hosts and CI keep control.
@@ -108,16 +117,35 @@ domains and relationship edges are asserted by integration tests.
 
 ## Security posture at this stage
 
-- No authentication is installed yet, so `/admin` returns 404 unless `ADMIN_AREA_ENABLED=true`,
-  and even then it only exposes a read-only foundation diagnostic.
-- Secrets stay server-side; only `NEXT_PUBLIC_*` values may reach the browser.
-- Response headers set `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
-  a strict referrer policy and `noindex` for the admin area.
-- File upload handling, audit logging and the Super Admin authentication model arrive in
-  Groups B and C.
+- One administrator, created only by the CLI (`npm run auth:create-admin -- --email <address>`);
+  there is no HTTP endpoint that mints accounts, and no migration seeds one.
+- Passwords are scrypt-hashed; a second factor (TOTP) is required as soon as it is enrolled, with
+  the seed encrypted under `AUTH_ENCRYPTION_KEY`.
+- Sessions are rows in `admin_session`; the cookie carries an opaque token and the database keeps
+  only its SHA-256 hash. Idle 30 minutes, absolute 720 minutes, both configurable.
+- Login attempts are throttled (five per email or address in fifteen minutes, ten consecutive
+  failures lock the account) and every attempt is kept in the ledger, successes included.
+- Every admin page and admin API call passes one guard; state changes also require a same-origin
+  request. `/admin` stays closed unless `ADMIN_AREA_ENABLED=true`.
+- Admin actions land in `audit_log` with an actor, an IP hash and, where a change has a before and
+  an after, the shape of both. The trail never holds content.
+- Private records are readable only through the admin API; public reads filter visibility, soft
+  deletion and publication time in SQL.
+- Uploads are validated by signature, declared type, extension, size and filename before anything
+  is stored; storage itself waits for the Supabase project (D2).
+- Secrets stay server-side; only `NEXT_PUBLIC_*` values may reach the browser. Response headers
+  set a per-request CSP with a nonce, HSTS, `X-Frame-Options: DENY`, `nosniff` and a strict
+  referrer policy; every API request is logged once with a request id.
+
+The threat boundaries, lifetimes, throttling and recovery paths are in
+[`docs/architecture/security.md`](docs/architecture/security.md); what to do when something goes
+wrong is in [`docs/security/incident-response.md`](docs/security/incident-response.md).
 
 ## Documentation
 
 - `docs/architecture/overview.md` — layers, data model and request flow
-- `docs/decisions/0001-foundation-choices.md` — decisions taken in Group A
+- `docs/architecture/security.md` — threat boundaries, sessions, MFA, audit, uploads
+- `docs/security/incident-response.md` — the runbook for the six incident types
+- `docs/decisions/` — one record per decision: 0001 stack, 0002 authentication, 0003 database,
+  0004 content model
 - `docs/development/workflow.md` — how to add an entity, a migration or a query
