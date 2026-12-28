@@ -37,6 +37,20 @@ create table example (
 
 Then run `npm run db:migrate` and `npm run db:status`.
 
+## Administrative operations
+
+These commands are the only way to create the account, recover it or clear a lost second factor.
+They read `DATABASE_URL`, `AUTH_ENCRYPTION_KEY` and `ADMIN_IDENTIFIER_SALT` from the environment.
+
+```bash
+npm run auth:create-admin -- --email owner@example.com   # prints a generated password once
+npm run auth:recover -- --email owner@example.com        # prints a single-use token (30 minutes)
+npm run auth:reset-mfa -- --email owner@example.com      # clears the authenticator, revokes sessions
+```
+
+Enrol a second factor at `/admin/security` after the first sign-in. The encryption key must be set
+before enrolment, otherwise the page reports that second-factor support is not configured.
+
 ## Testing
 
 - Unit tests cover domain rules, formatting and validation schemas.
