@@ -9,6 +9,13 @@ export function testPool(): Pool {
 }
 
 const tables = [
+  'audit_log',
+  'admin_login_attempt',
+  'admin_login_challenge',
+  'admin_recovery_token',
+  'admin_session',
+  'admin_user',
+  'private_personal_data',
   'media_link',
   'external_link',
   'achievement_project',

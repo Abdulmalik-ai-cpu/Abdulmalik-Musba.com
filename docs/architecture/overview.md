@@ -78,6 +78,17 @@ constraint guarantees each row belongs to exactly one owner record.
 `media_asset` stores bucket, path, MIME type, size, checksum and visibility. `document` wraps one
 media asset with a document kind and a dedicated visibility domain that has no `UNLISTED` state.
 
+## Security (Group B)
+
+`0008_security` adds the administrative account, server-side sessions, second-factor state,
+the login-attempt ledger, recovery tokens and the audit trail. `packages/security` holds the
+primitives (scrypt, TOTP, tokens, AES-GCM, redaction, upload policy) and the authentication
+service; `apps/web` exposes `/admin` and `/api/v1/admin` on top of it.
+
+Every admin page validates the session in a server component layout, and every admin API handler
+calls one guard that checks the session and the permission. The details — threat boundaries,
+lifetimes, throttling, recovery, hardening — are in [security.md](./security.md).
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.
@@ -86,9 +97,12 @@ media asset with a document kind and a dedicated visibility domain that has no `
    queries in `Promise.all`.
 4. Rows are mapped to domain objects; dates stay ISO strings, timestamps become ISO instants.
 5. Public queries always filter on visibility, soft deletion and (for articles) publication time.
+6. Admin handlers validate the session cookie against the database, check the permission, then
+   delegate to the same repositories. Nothing about the admin area changes the public reads.
 
 ## Deliberate omissions
 
-Not implemented in Group A, by design: authentication and sessions, audit logging, upload
-pipeline, CMS forms, design system components, search, sitemaps, contact delivery, analytics.
-Their database foundations (revisions, media, documents, relationships) are already in place.
+Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
+Group B added them. Still missing by design: CMS editing forms, design-system components, search,
+sitemaps, contact delivery, analytics. Media *storage* waits for the Supabase project; the upload
+intake validates files and refuses to pretend otherwise.

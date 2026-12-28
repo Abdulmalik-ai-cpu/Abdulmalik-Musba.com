@@ -49,6 +49,12 @@ const serverEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** AES-256-GCM key (base64 or hex, 32 bytes) that protects the TOTP seed (§34, §36). */
+  AUTH_ENCRYPTION_KEY: optionalString,
+  /** Salt used to hash emails and IP addresses before they reach logs or the database (§120). */
+  ADMIN_IDENTIFIER_SALT: optionalString,
+  ADMIN_SESSION_ABSOLUTE_MINUTES: z.coerce.number().int().positive().default(12 * 60),
+  ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
