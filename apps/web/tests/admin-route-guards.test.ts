@@ -40,7 +40,8 @@ describe('admin API authorization', () => {
     for (const file of files) {
       if (PUBLIC_ENDPOINTS.has(file.relative)) continue;
 
-      const handlers = file.source.match(/export async function (GET|POST|PUT|PATCH|DELETE)/g) ?? [];
+      const handlers =
+        file.source.match(/export async function (GET|POST|PUT|PATCH|DELETE)/g) ?? [];
       const guards = file.source.match(/authorizeAdminRequest\(/g) ?? [];
 
       expect(handlers.length, `${file.relative} exports no handler`).toBeGreaterThan(0);

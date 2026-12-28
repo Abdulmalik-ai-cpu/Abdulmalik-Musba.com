@@ -6,18 +6,26 @@ export const ENCRYPTION_KEY_BYTES = 32;
 const VERSION = 'v1';
 const IV_BYTES = 12;
 
-export function decodeEncryptionKey(value: string | undefined, setting = 'AUTH_ENCRYPTION_KEY'): Buffer {
+export function decodeEncryptionKey(
+  value: string | undefined,
+  setting = 'AUTH_ENCRYPTION_KEY',
+): Buffer {
   if (!value || value.trim() === '') throw new SecurityNotConfiguredError(setting);
 
-  const key = /^[0-9a-f]{64}$/i.test(value) ? Buffer.from(value, 'hex') : Buffer.from(value, 'base64');
+  const key = /^[0-9a-f]{64}$/i.test(value)
+    ? Buffer.from(value, 'hex')
+    : Buffer.from(value, 'base64');
   if (key.length !== ENCRYPTION_KEY_BYTES) {
-    throw new SecurityNotConfiguredError(`${setting} (must decode to ${ENCRYPTION_KEY_BYTES} bytes)`);
+    throw new SecurityNotConfiguredError(
+      `${setting} (must decode to ${ENCRYPTION_KEY_BYTES} bytes)`,
+    );
   }
   return key;
 }
 
 export function encodeEncryptionKey(key: Buffer): string {
-  if (key.length !== ENCRYPTION_KEY_BYTES) throw new SecurityError('Invalid key length', 'invalid_key', 500);
+  if (key.length !== ENCRYPTION_KEY_BYTES)
+    throw new SecurityError('Invalid key length', 'invalid_key', 500);
   return key.toString('base64');
 }
 
@@ -27,7 +35,12 @@ export function encryptString(plaintext: string, key: Buffer): string {
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
 
-  return [VERSION, iv.toString('base64url'), tag.toString('base64url'), ciphertext.toString('base64url')].join('.');
+  return [
+    VERSION,
+    iv.toString('base64url'),
+    tag.toString('base64url'),
+    ciphertext.toString('base64url'),
+  ].join('.');
 }
 
 export function decryptString(payload: string, key: Buffer): string {

@@ -15,7 +15,6 @@ import {
 import { z } from 'zod';
 import {
   httpUrlSchema,
-  isoDateTimeSchema,
   mimeTypeSchema,
   nonEmptyTextSchema,
   optionalEmailSchema,
@@ -26,7 +25,6 @@ import {
   storagePathSchema,
 } from './primitives';
 import {
-  articleStatusSchema,
   recordStatusSchema,
   timeAwareShape,
   visibilitySchema,
@@ -252,7 +250,10 @@ export const timelineEntryInputSchema = withTimePeriodRules(
   { requireStartDate: true },
 );
 
-/** Articles use the publishing lifecycle (§13) as their status, so they are validated apart. */
+/**
+ * Articles keep the §7 date fields but publish through the shared lifecycle (§13), which the
+ * CMS controls with explicit actions rather than a status field in the form.
+ */
 export const articleInputSchema = z
   .object({
     title: nonEmptyTextSchema(300),
@@ -261,8 +262,6 @@ export const articleInputSchema = z
     contentMd: z.string().max(200_000).default(''),
     coverMediaId: z.uuid().nullable().default(null),
     authorPersonId: z.uuid().nullable().default(null),
-    status: articleStatusSchema.default('DRAFT'),
-    publishedAt: isoDateTimeSchema.nullable().default(null),
     readingMinutes: z.number().int().min(0).max(600).nullable().default(null),
     startDate: optionalIsoDateSchema,
     endDate: optionalIsoDateSchema,
@@ -287,21 +286,11 @@ export const articleInputSchema = z
         message: 'a current record must not have an endDate',
       });
     }
-    if (
-      (value.status === 'PUBLISHED' || value.status === 'SCHEDULED') &&
-      value.publishedAt === null
-    ) {
+    if (value.isCurrent && value.endDate !== null) {
       ctx.addIssue({
         code: 'custom',
-        path: ['publishedAt'],
-        message: 'publishedAt is required for published or scheduled articles',
-      });
-    }
-    if (value.status === 'PUBLISHED' && value.contentMd.trim() === '') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['contentMd'],
-        message: 'A published article needs content',
+        path: ['endDate'],
+        message: 'a current record must not have an endDate',
       });
     }
   });
@@ -309,6 +298,7 @@ export const articleInputSchema = z
 /* ------------------------------------------------------------------ media and documents */
 
 export const mediaAssetInputSchema = z.object({
+  title: optionalTextSchema(200),
   storageBucket: nonEmptyTextSchema(100),
   storagePath: storagePathSchema,
   fileName: nonEmptyTextSchema(255),

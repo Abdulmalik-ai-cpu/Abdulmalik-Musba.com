@@ -3,9 +3,10 @@
 ## What this repository is
 
 Personal portfolio platform, built incrementally from prompt documents in the repository root
-(`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Group A (foundation) is
-implemented; later groups add authentication, admin portal, design system, search, integrations
-and operations. Do not implement later-group scope unless asked.
+(`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
+and authentication) and C (Super Admin Portal and CMS) are implemented; later groups add the
+public design system, search, integrations and operations. Do not implement later-group scope
+unless asked.
 
 ## Commands
 
@@ -50,6 +51,27 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - Model and rationale: `docs/architecture/security.md`, ADR `0002`, and the runbook in
   `docs/security/incident-response.md` for anything that goes wrong.
 
+## The CMS (Group C)
+
+- One lifecycle for publishable content: `publish_state` + `scheduled_for` + `published_at`
+  (migration `0010`). `article` has no record lifecycle any more; the old `article_status` domain
+  is gone. `applyPublishAction` in `packages/database/src/admin/content-service.ts` is the only
+  writer of `publish_state`.
+- One registry for the CMS: `packages/database/src/admin/content-config.ts` declares table,
+  columns, search, sort, slug, parent, soft delete and publishability per entity. Adding an entity
+  means a registry entry, a schema in `packages/validation/src/cms.ts` and a descriptor in
+  `apps/web/src/lib/admin/registry.ts` — not a new page and service.
+- Client components must not import `@portfolio/database` (the barrel pulls in `pg`) and must not
+  receive Zod schemas as props: they import `entityUi` from `@/lib/admin/registry` themselves and
+  the server passes entity keys and plain data. `next build` fails loudly when this is broken.
+- Scheduled publishing has no cron: public queries treat a due `SCHEDULED` row as public, and
+  `publishDueContent` promotes it to `PUBLISHED` (with an `AUTO_PUBLISHED` revision) when the
+  dashboard loads.
+- Every content write appends a `revision` snapshot; restoring a version never changes the
+  publish state. Biographies are append-only instead. The audit trail holds actions, not content.
+- Page sections delete outright; the other entities soft-delete and are recoverable. Pages have
+  no audience column, so a missing `visibility` means public.
+
 ## Deployment (Vercel)
 
 - The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
@@ -70,8 +92,8 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - A stint (`experience`) either writes its own `role_title` or links a `role` row; the database
   enforces exactly one, so the display title never has two sources (`coalesce(role.title,
   experience.role_title)`).
-- Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null`, and for articles
-  `status = 'PUBLISHED' and published_at <= now()`.
+- Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null` and the publishing
+  gate: `publish_state = 'PUBLISHED'` or a `SCHEDULED` row whose `scheduled_for` has passed.
 - Never commit owner content or fixtures: the site must show honest empty states until real
   data exists. `database/seeds` stays empty; its README says why.
 - `/admin` stays unreachable unless `ADMIN_AREA_ENABLED=true`. Every admin route is guarded:

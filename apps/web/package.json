@@ -14,6 +14,7 @@
     "@portfolio/database": "*",
     "@portfolio/domain": "*",
     "@portfolio/security": "*",
+    "@portfolio/storage": "*",
     "@portfolio/utilities": "*",
     "@portfolio/validation": "*",
     "next": "15.5.31",

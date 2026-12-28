@@ -53,7 +53,23 @@ const serverEnvSchema = z.object({
   AUTH_ENCRYPTION_KEY: optionalString,
   /** Salt used to hash emails and IP addresses before they reach logs or the database (§120). */
   ADMIN_IDENTIFIER_SALT: optionalString,
-  ADMIN_SESSION_ABSOLUTE_MINUTES: z.coerce.number().int().positive().default(12 * 60),
+  /** Where the media port writes bytes. The Supabase driver replaces this later (D2, §60). */
+  STORAGE_LOCAL_ROOT: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().min(1).default('.storage'),
+  ),
+  STORAGE_BUCKET: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[a-z0-9-]{3,40}$/)
+      .default('portfolio-media'),
+  ),
+  ADMIN_SESSION_ABSOLUTE_MINUTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(12 * 60),
   ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
 });
 

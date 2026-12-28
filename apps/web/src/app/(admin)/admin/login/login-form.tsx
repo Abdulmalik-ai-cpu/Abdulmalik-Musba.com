@@ -147,8 +147,9 @@ export function LoginForm() {
       )}
 
       <p className="small muted">
-        Lost the password or the authenticator? <Link href="/admin/recover">Use a recovery token</Link>
-        . Tokens are minted on the server by running <code>npm run auth:recover</code>.
+        Lost the password or the authenticator?{' '}
+        <Link href="/admin/recover">Use a recovery token</Link>. Tokens are minted on the server by
+        running <code>npm run auth:recover</code>.
       </p>
     </section>
   );

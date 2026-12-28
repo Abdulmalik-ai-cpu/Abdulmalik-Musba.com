@@ -94,9 +94,10 @@ export async function findAdminUserById(
   db: SqlExecutor,
   id: string,
 ): Promise<AdminUserRecord | null> {
-  const result = await db.query<AdminUserRow>(`select ${ADMIN_COLUMNS} from admin_user where id = $1`, [
-    id,
-  ]);
+  const result = await db.query<AdminUserRow>(
+    `select ${ADMIN_COLUMNS} from admin_user where id = $1`,
+    [id],
+  );
   const row = result.rows[0];
   return row ? toAdminUser(row) : null;
 }
@@ -211,13 +212,18 @@ export async function recordLoginFailure(
   id: string,
   input: { failedLoginCount: number; lockedUntil: Date | null },
 ): Promise<void> {
-  await db.query(
-    'update admin_user set failed_login_count = $2, locked_until = $3 where id = $1',
-    [id, input.failedLoginCount, input.lockedUntil],
-  );
+  await db.query('update admin_user set failed_login_count = $2, locked_until = $3 where id = $1', [
+    id,
+    input.failedLoginCount,
+    input.lockedUntil,
+  ]);
 }
 
-export async function setAdminStatus(db: SqlExecutor, id: string, status: AdminStatus): Promise<void> {
+export async function setAdminStatus(
+  db: SqlExecutor,
+  id: string,
+  status: AdminStatus,
+): Promise<void> {
   await db.query('update admin_user set status = $2 where id = $1', [id, status]);
 }
 
@@ -372,10 +378,11 @@ export async function touchAdminSession(
   id: string,
   input: { lastSeenAt: Date; idleExpiresAt: Date },
 ): Promise<void> {
-  await db.query(
-    'update admin_session set last_seen_at = $2, idle_expires_at = $3 where id = $1',
-    [id, input.lastSeenAt, input.idleExpiresAt],
-  );
+  await db.query('update admin_session set last_seen_at = $2, idle_expires_at = $3 where id = $1', [
+    id,
+    input.lastSeenAt,
+    input.idleExpiresAt,
+  ]);
 }
 
 export async function revokeAdminSession(
@@ -474,7 +481,12 @@ export async function recordLoginAttempt(
   );
 }
 
-const FAILURE_OUTCOMES: LoginOutcome[] = ['BAD_PASSWORD', 'UNKNOWN_EMAIL', 'MFA_FAILED', 'MFA_REPLAYED'];
+const FAILURE_OUTCOMES: LoginOutcome[] = [
+  'BAD_PASSWORD',
+  'UNKNOWN_EMAIL',
+  'MFA_FAILED',
+  'MFA_REPLAYED',
+];
 
 export async function countLoginFailures(
   db: SqlExecutor,

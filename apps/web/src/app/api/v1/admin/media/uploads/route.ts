@@ -1,12 +1,22 @@
-import { recordAudit } from '@portfolio/database';
-import { getDefaultPool } from '@portfolio/database';
+import {
+  createMedia,
+  getDefaultPool,
+  recordAudit,
+  updateMedia,
+  withTransaction,
+} from '@portfolio/database';
 import {
   UPLOAD_POLICIES,
   uploadKindValues,
   validateUpload,
   type UploadKind,
 } from '@portfolio/security';
+import { buildObjectKey, sha256 } from '@portfolio/storage';
 import type { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { getStorage } from '@/lib/storage';
+import { actorFrom } from '@/lib/admin/actor';
+import { contentErrorResponse } from '@/lib/admin/errors';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin, requestMeta } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -17,11 +27,17 @@ export const dynamic = 'force-dynamic';
 const MAX_REQUEST_BYTES = UPLOAD_POLICIES.DOCUMENT.maxBytes + 1024 * 1024;
 const SIGNATURE_BYTES = 32;
 
+const metadataSchema = z.object({
+  title: z.string().trim().max(200).optional(),
+  visibility: z.enum(['PUBLIC', 'UNLISTED', 'PRIVATE', 'ADMIN_ONLY']).default('PRIVATE'),
+  altText: z.string().trim().max(500).optional(),
+  caption: z.string().trim().max(1000).optional(),
+});
+
 /**
- * Upload intake (§37). The file is validated before anything else happens: type, extension,
- * declared MIME, size and the actual magic bytes must agree. Storage itself belongs to the
- * Supabase project (D2), which is not provisioned yet, so a valid file is refused with 503
- * rather than pretending the upload succeeded.
+ * Upload intake (§15, §37). The file is validated first — name, extension, declared type, size
+ * and magic bytes — then written through the storage port and recorded in the media library.
+ * A file that fails validation is never stored, and the failure is audited.
  */
 export async function POST(request: NextRequest): Promise<Response> {
   try {
@@ -34,9 +50,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!guard.ok) return errorResponse(guard.status, guard.code);
 
   const declaredLength = Number(request.headers.get('content-length') ?? '0');
-  if (declaredLength > MAX_REQUEST_BYTES) {
-    return errorResponse(413, 'payload_too_large');
-  }
+  if (declaredLength > MAX_REQUEST_BYTES) return errorResponse(413, 'payload_too_large');
 
   let form: FormData;
   try {
@@ -56,51 +70,85 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
   const kind = kindParam as UploadKind;
 
-  const bytes = new Uint8Array(await file.slice(0, SIGNATURE_BYTES).arrayBuffer());
+  const body = Buffer.from(await file.arrayBuffer());
+  const signature = new Uint8Array(body.subarray(0, SIGNATURE_BYTES));
+
   const validation = validateUpload(
     {
       fileName: file.name,
       declaredMimeType: file.type,
       byteSize: file.size,
-      content: bytes,
+      content: signature,
     },
     kind,
   );
 
   const meta = requestMeta(request);
+  const actor = actorFrom(request, guard.context);
 
   if (!validation.ok) {
     await recordAudit(getDefaultPool(), {
       action: 'MEDIA_UPLOAD_REJECTED',
-      actorUserId: guard.context.principal.userId,
-      actorEmail: guard.context.principal.email,
+      actorUserId: actor.userId,
+      actorEmail: actor.email,
       entityType: 'media_asset',
       metadata: { code: validation.code, declaredType: file.type, byteSize: file.size },
       ipHash: meta.ipHash,
       userAgent: meta.userAgent,
     });
-    return errorResponse(400, 'unsafe_upload', { code: validation.code, reason: validation.reason });
+    return errorResponse(400, 'unsafe_upload', {
+      code: validation.code,
+      reason: validation.reason,
+    });
   }
 
-  await recordAudit(getDefaultPool(), {
-    action: 'MEDIA_UPLOAD_VALIDATED',
-    actorUserId: guard.context.principal.userId,
-    actorEmail: guard.context.principal.email,
-    entityType: 'media_asset',
-    metadata: { mimeType: validation.mimeType, byteSize: validation.byteSize },
-    ipHash: meta.ipHash,
-    userAgent: meta.userAgent,
+  const metadata = metadataSchema.parse({
+    title: form.get('title') ?? undefined,
+    visibility: (form.get('visibility') as string | null) ?? 'PRIVATE',
+    altText: form.get('altText') ?? undefined,
+    caption: form.get('caption') ?? undefined,
   });
 
-  return jsonResponse(
-    {
-      error: 'storage_not_configured',
-      validated: {
-        fileName: validation.fileName,
-        mimeType: validation.mimeType,
-        byteSize: validation.byteSize,
-      },
-    },
-    503,
-  );
+  const { storage, bucket } = getStorage();
+  const key = buildObjectKey(validation.fileName);
+
+  try {
+    await storage.put({ bucket, key, body, contentType: validation.mimeType });
+  } catch {
+    return errorResponse(503, 'storage_unavailable');
+  }
+
+  try {
+    const asset = await withTransaction(getDefaultPool(), async (tx) => {
+      const created = await createMedia(
+        tx,
+        {
+          title: metadata.title ?? null,
+          bucket,
+          path: key,
+          fileName: validation.fileName,
+          mimeType: validation.mimeType,
+          byteSize: validation.byteSize,
+          mediaKind: kind === 'IMAGE' ? 'IMAGE' : 'DOCUMENT',
+          checksumSha256: sha256(body),
+          visibility: metadata.visibility,
+        },
+        actor,
+      );
+
+      if (!metadata.altText && !metadata.caption) return created;
+
+      return updateMedia(
+        tx,
+        created.id,
+        { altText: metadata.altText ?? null, caption: metadata.caption ?? null },
+        actor,
+      );
+    });
+
+    return jsonResponse({ data: asset }, 201);
+  } catch (error) {
+    await storage.remove(bucket, key);
+    return contentErrorResponse(error);
+  }
 }

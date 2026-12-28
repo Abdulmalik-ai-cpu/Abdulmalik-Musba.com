@@ -1,12 +1,12 @@
-# Architecture overview (Group A)
+# Architecture overview
 
 ## Shape of the system
 
 One deployable Next.js application (a modular monolith) that serves two areas over one database:
 
 - **Public area** — server-rendered pages that read published content through repositories.
-- **Admin area** — reserved for the Super Admin Portal. During Group A it is a guarded,
-  read-only diagnostic surface.
+- **Admin area** — the Super Admin Portal: the only place content is written, published and
+  configured (§6, §32). Every page and API call passes the Group B guard.
 
 Both areas share the domain, configuration, validation and database packages. There is no
 separate public API service, and no second source of truth.
@@ -18,9 +18,11 @@ Browser ──▶ Next.js (server components, route handlers)
               ├─ @portfolio/validation  Zod schemas (input rules)
               ├─ @portfolio/utilities   formatting and storage helpers
               │
+              ├─ @portfolio/security    sessions, permissions, upload policy
               └─ @portfolio/database ──▶ PostgreSQL
                      ├─ migrations runner
                      ├─ repositories (public queries only)
+                     ├─ admin/content-service (registry-driven CMS, §12–§14)
                      └─ health checks
 ```
 
@@ -62,10 +64,11 @@ test can supply a pool without the query code depending on `pg`.
 `is_featured`, `evidence_url`, plus `created_at`, `updated_at`, `deleted_at`.
 
 Database checks enforce that `end_date >= start_date`, that a current record has no end date,
-and that `is_current` agrees with the `ONGOING` status. Articles use the publishing lifecycle
-(`DRAFT`, `IN_REVIEW`, `SCHEDULED`, `PUBLISHED`, `ARCHIVED`) instead of the record lifecycle and
-require a publish moment once scheduled or published. That lifecycle is why `article` carries two
-of the three checks rather than three: there is no status/`is_current` agreement to enforce.
+and that `is_current` agrees with the `ONGOING` status. Every table carries a publishing lifecycle as well:
+`publish_state` (`DRAFT`, `IN_REVIEW`, `SCHEDULED`, `PUBLISHED`, `UNPUBLISHED`, `ARCHIVED`) with
+`scheduled_for` and `published_at`. `article` has no record lifecycle, which is why it carries two
+of the three time-aware checks rather than three: there is no status/`is_current` agreement to
+enforce. See [ADR 0006](../decisions/0006-cms-and-publishing.md).
 
 ### Role (§7)
 
@@ -89,6 +92,32 @@ constraint guarantees each row belongs to exactly one owner record.
 `media_asset` stores bucket, path, MIME type, size, checksum and visibility. `document` wraps one
 media asset with a document kind and a dedicated visibility domain that has no `UNLISTED` state.
 
+## CMS module (Group C)
+
+`0010_content_management` adds the managed site structure and history:
+
+- `page` — a managed page with kind (`HOME`, `ABOUT`, …), hero fields and a slug.
+- `page_section` — an ordered block inside a page (hero, featured projects, biography, …) with
+  an optional limit and CTA; page sections delete outright instead of soft-deleting.
+- `navigation_item` — menus (`PRIMARY`, `FOOTER`, …), destination, order, visibility.
+- `site_setting` — singleton site name, tagline, copyright, robots policy, maintenance mode.
+- `section_setting` — the per-section switches of §107, seeded with the registry defaults.
+- `revision` — JSON snapshot per content write with actor, action, summary and publish state.
+
+The CMS itself is generic: `packages/database/src/admin/content-config.ts` declares each
+manageable entity (table, columns, search, sort, slug, parent, soft delete, publishable) and
+`content-service.ts` implements list, read, create, update, publish actions, delete, restore,
+duplicate, reorder and history over that declaration. `packages/validation/src/cms.ts` holds the
+input rules, and `apps/web/src/lib/admin/registry.ts` maps entities to labels and field
+descriptors for the forms.
+
+Public reads treat a `SCHEDULED` row whose moment has passed as published inside the same query
+that hides drafts, and `publishDueContent` promotes the state on the next dashboard load, so no
+worker is required (§85).
+
+Client components import the registry themselves; the server passes entity keys, not Zod
+schemas, and no client bundle may import `@portfolio/database` (it pulls in `pg`).
+
 ## Security (Group B)
 
 `0008_security` adds the administrative account, server-side sessions, second-factor state,
@@ -107,7 +136,8 @@ lifetimes, throttling, recovery, hardening — are in [security.md](./security.m
 3. The handler calls a repository, which runs a single parameterised query or a small set of
    queries in `Promise.all`.
 4. Rows are mapped to domain objects; dates stay ISO strings, timestamps become ISO instants.
-5. Public queries always filter on visibility, soft deletion and (for articles) publication time.
+5. Public queries always filter on visibility, soft deletion, `publish_state` and the scheduled
+   moment.
 6. Admin handlers validate the session cookie against the database, check the permission, then
    delegate to the same repositories. Nothing about the admin area changes the public reads.
 
@@ -116,9 +146,9 @@ lifetimes, throttling, recovery, hardening — are in [security.md](./security.m
 - **Talks, Services, Certifications, Events (D4).** Registered by the owner as out of the MVP;
   the site shows nothing for them until they are built. Awards are not deferred: D4 carries them
   as `achievement` rows with kind `AWARD`.
-- **Entities owned by later groups.** `Page`, `PageSection`, `NavigationItem` and `SiteSetting`
-  belong to Group C; `SEORecord` to Group E; `ContactSubmission` to Group F. They are listed in
-  §27 as "may include" and adding them before their group would mean building half a feature.
+- **Entities owned by later groups.** `SEORecord` belongs to Group E and `ContactSubmission` to
+  Group F. They are listed in §27 as "may include" and adding them before their group would mean
+  building half a feature.
 - **No event layer (§55).** Nothing in Groups A or B needs a side effect outside its transaction,
   so the audit trail carries the record and no bus exists. [ADR 0001](../decisions/0001-foundation-choices.md)
   states when to revisit.
@@ -126,10 +156,12 @@ lifetimes, throttling, recovery, hardening — are in [security.md](./security.m
 ## Deliberate omissions
 
 Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
-Group B added them. Still missing by design: CMS editing forms, design-system components, search,
-sitemaps, contact delivery, analytics. Media *storage* waits for the Supabase project; the upload
-intake validates files and refuses to pretend otherwise.
+Group B added them; Group C added the portal and the CMS. Still missing by design: the public
+design system and article pages, search, sitemaps, contact delivery, analytics and integrations —
+Groups D to F. The public site renders the managed homepage and navigation; other public pages
+arrive with Group D. Media storage still runs on the local filesystem adapter until the Supabase
+project exists.
 
 The decisions behind the shape above are recorded one file per decision in
 [`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,
-0004 content model.
+0004 content model, 0005 role register, 0006 CMS and publishing.

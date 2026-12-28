@@ -20,7 +20,8 @@ export const recordStatusValues = [
 ] as const;
 export type RecordStatus = (typeof recordStatusValues)[number];
 
-export const articleStatusValues = [
+/** The publishing lifecycle (§13). One state machine for every content entity. */
+export const publishStateValues = [
   'DRAFT',
   'IN_REVIEW',
   'SCHEDULED',
@@ -28,7 +29,72 @@ export const articleStatusValues = [
   'UNPUBLISHED',
   'ARCHIVED',
 ] as const;
-export type ArticleStatus = (typeof articleStatusValues)[number];
+export type PublishState = (typeof publishStateValues)[number];
+
+/** States a public read accepts; a scheduled record joins them once its moment has passed. */
+export const publicPublishStates = ['PUBLISHED'] as const;
+
+export const revisionActionValues = [
+  'CREATED',
+  'UPDATED',
+  'PUBLISHED',
+  'UNPUBLISHED',
+  'SCHEDULED',
+  'ARCHIVED',
+  'RESTORED',
+  'DUPLICATED',
+  'DELETED',
+  'AUTO_PUBLISHED',
+] as const;
+export type RevisionAction = (typeof revisionActionValues)[number];
+
+export const pageKindValues = ['HOME', 'ABOUT', 'CUSTOM'] as const;
+export type PageKind = (typeof pageKindValues)[number];
+
+export const pageSectionKindValues = [
+  'HERO',
+  'INTRODUCTION',
+  'BIOGRAPHY',
+  'FEATURED_PROJECTS',
+  'FEATURED_RESEARCH',
+  'SELECTED_PUBLICATIONS',
+  'EXPERIENCE',
+  'EDUCATION',
+  'SKILLS',
+  'ACHIEVEMENTS',
+  'ARTICLES',
+  'TIMELINE',
+  'CONTACT_CTA',
+  'CUSTOM',
+] as const;
+export type PageSectionKind = (typeof pageSectionKindValues)[number];
+
+export const navigationMenuValues = [
+  'PRIMARY',
+  'FOOTER_QUICK',
+  'FOOTER_LEGAL',
+  'FOOTER_CONTACT',
+  'FOOTER_SOCIAL',
+] as const;
+export type NavigationMenu = (typeof navigationMenuValues)[number];
+
+export const siteSectionValues = [
+  'PROJECTS',
+  'RESEARCH',
+  'PUBLICATIONS',
+  'ARTICLES',
+  'SKILLS',
+  'EDUCATION',
+  'EXPERIENCE',
+  'ACHIEVEMENTS',
+  'TIMELINE',
+  'CONTACT',
+  'SEARCH',
+] as const;
+export type SiteSection = (typeof siteSectionValues)[number];
+
+export const robotsPolicyValues = ['INDEX', 'NOINDEX'] as const;
+export type RobotsPolicy = (typeof robotsPolicyValues)[number];
 
 export const biographyKindValues = ['SHORT', 'LONG'] as const;
 export type BiographyKind = (typeof biographyKindValues)[number];

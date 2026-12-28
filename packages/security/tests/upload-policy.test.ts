@@ -19,15 +19,34 @@ describe('upload policy', () => {
         byteSize: PNG.length,
         content: PNG,
       }),
-    ).toEqual({ ok: true, kind: 'IMAGE', mimeType: 'image/png', fileName: 'portrait.png', byteSize: PNG.length });
+    ).toEqual({
+      ok: true,
+      kind: 'IMAGE',
+      mimeType: 'image/png',
+      fileName: 'portrait.png',
+      byteSize: PNG.length,
+    });
   });
 
   it('accepts a PDF as a document and a WebP as an image', () => {
     expect(
-      validateUpload({ fileName: 'cv.pdf', declaredMimeType: 'application/pdf', byteSize: PDF.length, content: PDF }, 'DOCUMENT').ok,
+      validateUpload(
+        {
+          fileName: 'cv.pdf',
+          declaredMimeType: 'application/pdf',
+          byteSize: PDF.length,
+          content: PDF,
+        },
+        'DOCUMENT',
+      ).ok,
     ).toBe(true);
     expect(
-      validateUpload({ fileName: 'cover.webp', declaredMimeType: 'image/webp', byteSize: WEBP.length, content: WEBP }).ok,
+      validateUpload({
+        fileName: 'cover.webp',
+        declaredMimeType: 'image/webp',
+        byteSize: WEBP.length,
+        content: WEBP,
+      }).ok,
     ).toBe(true);
   });
 
@@ -44,16 +63,31 @@ describe('upload policy', () => {
   it('rejects active content disguised as an image', () => {
     const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>');
     expect(
-      validateUpload({ fileName: 'logo.svg', declaredMimeType: 'image/svg+xml', byteSize: svg.length, content: svg }),
+      validateUpload({
+        fileName: 'logo.svg',
+        declaredMimeType: 'image/svg+xml',
+        byteSize: svg.length,
+        content: svg,
+      }),
     ).toMatchObject({ ok: false, code: 'unsupported_type' });
     expect(
-      validateUpload({ fileName: 'logo.png', declaredMimeType: 'image/png', byteSize: svg.length, content: svg }),
+      validateUpload({
+        fileName: 'logo.png',
+        declaredMimeType: 'image/png',
+        byteSize: svg.length,
+        content: svg,
+      }),
     ).toMatchObject({ ok: false, code: 'content_mismatch' });
   });
 
   it('rejects an extension that does not match the declared type', () => {
     expect(
-      validateUpload({ fileName: 'photo.png', declaredMimeType: 'image/jpeg', byteSize: JPEG.length, content: JPEG }),
+      validateUpload({
+        fileName: 'photo.png',
+        declaredMimeType: 'image/jpeg',
+        byteSize: JPEG.length,
+        content: JPEG,
+      }),
     ).toMatchObject({ ok: false, code: 'extension_mismatch' });
   });
 
@@ -67,7 +101,12 @@ describe('upload policy', () => {
       }),
     ).toMatchObject({ ok: false, code: 'size_exceeded' });
     expect(
-      validateUpload({ fileName: 'empty.png', declaredMimeType: 'image/png', byteSize: 0, content: PNG }),
+      validateUpload({
+        fileName: 'empty.png',
+        declaredMimeType: 'image/png',
+        byteSize: 0,
+        content: PNG,
+      }),
     ).toMatchObject({ ok: false, code: 'empty_file' });
     expect(
       validateUpload({ fileName: 'nope.png', declaredMimeType: 'image/png', byteSize: PNG.length }),
@@ -80,7 +119,12 @@ describe('upload policy', () => {
     expect(sanitizeFileName('a\u0000b\n.png')).toBe('ab.png');
     expect(sanitizeFileName('...')).toBe('');
     expect(
-      validateUpload({ fileName: '..', declaredMimeType: 'image/png', byteSize: PNG.length, content: PNG }),
+      validateUpload({
+        fileName: '..',
+        declaredMimeType: 'image/png',
+        byteSize: PNG.length,
+        content: PNG,
+      }),
     ).toMatchObject({ ok: false, code: 'invalid_filename' });
   });
 
@@ -97,7 +141,9 @@ describe('login throttle', () => {
   const now = new Date('2026-12-27T10:00:00Z');
 
   it('allows a fresh attempt', () => {
-    expect(evaluateThrottle({ emailFailures: 0, ipFailures: 0 }, DEFAULT_THROTTLE_POLICY, now)).toEqual({
+    expect(
+      evaluateThrottle({ emailFailures: 0, ipFailures: 0 }, DEFAULT_THROTTLE_POLICY, now),
+    ).toEqual({
       allowed: true,
     });
   });

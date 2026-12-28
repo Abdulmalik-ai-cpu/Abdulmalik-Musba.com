@@ -53,8 +53,11 @@ function walk(value: unknown, options: Required<RedactOptions>, depth: number): 
   if (depth >= options.maxDepth) return options.replacement;
 
   if (Array.isArray(value)) {
-    const items = value.slice(0, options.maxArrayLength).map((item) => walk(item, options, depth + 1));
-    if (value.length > options.maxArrayLength) items.push(`…${value.length - options.maxArrayLength} more`);
+    const items = value
+      .slice(0, options.maxArrayLength)
+      .map((item) => walk(item, options, depth + 1));
+    if (value.length > options.maxArrayLength)
+      items.push(`…${value.length - options.maxArrayLength} more`);
     return items;
   }
 

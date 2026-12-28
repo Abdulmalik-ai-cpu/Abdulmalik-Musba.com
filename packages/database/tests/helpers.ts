@@ -9,6 +9,10 @@ export function testPool(): Pool {
 }
 
 const tables = [
+  'revision',
+  'page_section',
+  'page',
+  'navigation_item',
   'audit_log',
   'admin_login_attempt',
   'admin_login_challenge',
@@ -93,6 +97,8 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -103,6 +109,8 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -114,6 +122,8 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -124,6 +134,8 @@ export const fixtures = {
     is_current: true,
     status: 'ONGOING',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -135,6 +147,8 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -146,12 +160,16 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
   skill: (overrides: Record<string, unknown> = {}) => ({
     name: `Test Skill ${suffix()}`,
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -162,6 +180,8 @@ export const fixtures = {
     is_current: false,
     status: 'COMPLETED',
     visibility: 'PUBLIC',
+    publish_state: 'PUBLISHED',
+    published_at: new Date('2024-01-01T00:00:00Z'),
     ...overrides,
   }),
 
@@ -169,7 +189,7 @@ export const fixtures = {
     title: 'Test Article',
     slug: `test-article-${suffix()}`,
     content_md: 'Body',
-    status: 'DRAFT',
+    publish_state: 'DRAFT',
     ...overrides,
   }),
 

@@ -44,7 +44,7 @@ describe('api access log', () => {
 
     expect(captured).toHaveLength(0);
     expect(response.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
-    expect(response.headers.get('Content-Security-Policy')).toContain("nonce-");
+    expect(response.headers.get('Content-Security-Policy')).toContain('nonce-');
     expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
   });
 

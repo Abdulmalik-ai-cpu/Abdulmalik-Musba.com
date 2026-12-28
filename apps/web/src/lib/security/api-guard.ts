@@ -13,8 +13,7 @@ import { readSessionToken } from './cookies';
  * before touching data; a test scans the route tree so no handler can forget.
  */
 export type GuardOutcome =
-  | { ok: true; context: SessionContext }
-  | { ok: false; status: 401 | 403; code: string };
+  { ok: true; context: SessionContext } | { ok: false; status: 401 | 403; code: string };
 
 export async function authorizeAdminRequest(
   request: NextRequest,

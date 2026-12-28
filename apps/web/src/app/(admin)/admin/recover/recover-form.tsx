@@ -69,8 +69,8 @@ export function RecoverForm() {
     <section className="auth-card">
       <h1>Recover access</h1>
       <p className="muted">
-        Run <code>npm run auth:recover</code> on the server to mint a single-use token, then enter it
-        here with a new password. The token expires in 30 minutes and works once.
+        Run <code>npm run auth:recover</code> on the server to mint a single-use token, then enter
+        it here with a new password. The token expires in 30 minutes and works once.
       </p>
 
       {problems.length > 0 ? (
@@ -84,11 +84,25 @@ export function RecoverForm() {
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>Recovery token</span>
-          <input name="token" type="password" required minLength={20} maxLength={200} autoComplete="one-time-code" />
+          <input
+            name="token"
+            type="password"
+            required
+            minLength={20}
+            maxLength={200}
+            autoComplete="one-time-code"
+          />
         </label>
         <label className="field">
           <span>New password</span>
-          <input name="newPassword" type="password" required minLength={12} maxLength={200} autoComplete="new-password" />
+          <input
+            name="newPassword"
+            type="password"
+            required
+            minLength={12}
+            maxLength={200}
+            autoComplete="new-password"
+          />
         </label>
         <button className="button" type="submit" disabled={pending}>
           {pending ? 'Resetting…' : 'Reset password'}

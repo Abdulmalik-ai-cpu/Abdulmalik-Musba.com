@@ -27,6 +27,15 @@ function resolveLimit(options: ListOptions): number {
   return Math.min(Math.max(options.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
 }
 
+/**
+ * The public gate (§13, §52): the lifecycle says published, or the record is scheduled and its
+ * moment has passed. Evaluating the clock in SQL means a scheduled record becomes public on
+ * server time even if no job has run; `publish-due` only tidies the stored state (§85).
+ */
+function publishedNow(alias: string): string {
+  return `(${alias}.publish_state = 'PUBLISHED' or (${alias}.publish_state = 'SCHEDULED' and ${alias}.scheduled_for <= now()))`;
+}
+
 interface TimeAwareRow extends QueryResultRow {
   startDate: string | null;
   endDate: string | null;
@@ -84,6 +93,7 @@ export async function listPublicEducation(
      from education e
      join organization o on o.id = e.institution_id and o.deleted_at is null
      where e.visibility = 'PUBLIC' and e.deleted_at is null
+       and ${publishedNow('e')}
        and ($2::boolean is false or e.is_featured)
      order by e.is_featured desc, e.display_order asc, e.start_date desc
      limit $1`,
@@ -146,6 +156,7 @@ export async function listPublicExperience(
      join organization o on o.id = x.organization_id and o.deleted_at is null
      left join role r on r.id = x.role_id
      where x.visibility = 'PUBLIC' and x.deleted_at is null
+       and ${publishedNow('x')}
        and ($2::boolean is false or x.is_featured)
      order by x.is_featured desc, x.display_order asc, x.start_date desc
      limit $1`,
@@ -185,10 +196,7 @@ interface RoleRow extends TimeAwareRow {
 }
 
 /** The role register (§7). A soft-deleted organization leaves the role without one. */
-export async function listPublicRoles(
-  db: SqlExecutor,
-  options: ListOptions = {},
-): Promise<Role[]> {
+export async function listPublicRoles(db: SqlExecutor, options: ListOptions = {}): Promise<Role[]> {
   const result = await db.query<RoleRow>(
     `select
        r.id, r.title, r.description,
@@ -200,6 +208,7 @@ export async function listPublicRoles(
      from role r
      left join organization o on o.id = r.organization_id and o.deleted_at is null
      where r.visibility = 'PUBLIC' and r.deleted_at is null
+       and ${publishedNow('r')}
        and ($2::boolean is false or r.is_featured)
      order by r.is_featured desc, r.display_order asc, r.start_date desc
      limit $1`,
@@ -296,6 +305,7 @@ export async function listPublicResearchProjects(
   const result = await db.query<ResearchProjectRow>(
     `${researchProjectSelect}
      where r.visibility = 'PUBLIC' and r.deleted_at is null
+       and ${publishedNow('r')}
        and ($2::boolean is false or r.is_featured)
      order by r.is_featured desc, r.display_order asc, r.start_date desc nulls last
      limit $1`,
@@ -337,6 +347,7 @@ const projectSelect = `
         from project_skill ps
         join skill s on s.id = ps.skill_id
        where ps.project_id = p.id and s.visibility = 'PUBLIC' and s.deleted_at is null
+       and ${publishedNow('s')}
     ), '[]'::json) as "technologies"
   from project p
   left join organization o on o.id = p.organization_id and o.deleted_at is null
@@ -371,6 +382,7 @@ export async function listPublicProjects(
   const result = await db.query<ProjectRow>(
     `${projectSelect}
      where p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
        and ($2::boolean is false or p.is_featured)
      order by p.is_featured desc, p.display_order asc, p.start_date desc nulls last
      limit $1`,
@@ -386,7 +398,8 @@ export async function getPublicProjectBySlug(
   slug: string,
 ): Promise<Project | null> {
   const result = await db.query<ProjectRow>(
-    `${projectSelect} where p.slug = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null limit 1`,
+    `${projectSelect} where p.slug = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')} limit 1`,
     [slug],
   );
 
@@ -399,6 +412,7 @@ export async function getPublicProjectBySlug(
          from project_research pr
          join research_project r on r.id = pr.research_project_id
         where pr.project_id = $1 and r.visibility = 'PUBLIC' and r.deleted_at is null
+       and ${publishedNow('r')}
         order by pr.display_order, r.title`,
       [row.id],
     ),
@@ -407,6 +421,7 @@ export async function getPublicProjectBySlug(
          from project_publication pp
          join publication p on p.id = pp.publication_id
         where pp.project_id = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
         order by pp.display_order, p.start_date desc`,
       [row.id],
     ),
@@ -456,6 +471,7 @@ export async function listPublicPublications(
        p.evidence_url as "evidenceUrl", p.created_at as "createdAt", p.updated_at as "updatedAt"
      from publication p
      where p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
        and ($2::boolean is false or p.is_featured)
      order by p.is_featured desc, p.start_date desc, p.display_order asc
      limit $1`,
@@ -507,6 +523,7 @@ export async function listPublicSkills(
      from skill s
      left join skill_category c on c.id = s.category_id and c.deleted_at is null
      where s.visibility = 'PUBLIC' and s.deleted_at is null
+       and ${publishedNow('s')}
        and ($2::boolean is false or s.is_featured)
      order by c.display_order asc nulls last, s.display_order asc, s.name asc
      limit $1`,
@@ -557,10 +574,12 @@ export async function listPublicAchievements(
            from achievement_project ap
            join project p on p.id = ap.project_id
           where ap.achievement_id = a.id and p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
        ), '[]'::json) as "relatedProjects"
      from achievement a
      left join organization o on o.id = a.organization_id and o.deleted_at is null
      where a.visibility = 'PUBLIC' and a.deleted_at is null
+       and ${publishedNow('a')}
        and ($2::boolean is false or a.is_featured)
      order by a.is_featured desc, a.display_order asc, a.start_date desc
      limit $1`,
@@ -583,11 +602,12 @@ export async function listPublicAchievements(
 
 interface ArticleRow extends TimeAwareRow {
   id: string;
+  publishState: Article['publishState'];
+  scheduledFor: Date | null;
   title: string;
   slug: string;
   excerpt: string | null;
   contentMd: string;
-  status: Article['status'];
   publishedAt: Date | null;
   readingMinutes: number | null;
   createdAt: Date;
@@ -597,8 +617,8 @@ interface ArticleRow extends TimeAwareRow {
 }
 
 /**
- * Published articles only: PUBLISHED, public, not deleted, and the publication moment has
- * passed. Drafts and scheduled articles can never leak into public listings (§13, §17).
+ * Articles the public may read: PUBLISHED with a publication moment in the past, or SCHEDULED
+ * whose moment has arrived. Drafts and future-scheduled articles never leak (§13, §17).
  */
 export async function listPublishedArticles(
   db: SqlExecutor,
@@ -606,7 +626,8 @@ export async function listPublishedArticles(
 ): Promise<Article[]> {
   const result = await db.query<ArticleRow>(
     `select
-       a.id, a.title, a.slug, a.excerpt, a.content_md as "contentMd", a.status,
+       a.id, a.title, a.slug, a.excerpt, a.content_md as "contentMd", a.publish_state as "publishState",
+       a.scheduled_for as "scheduledFor",
        a.published_at as "publishedAt", a.reading_minutes as "readingMinutes",
        a.start_date as "startDate", a.end_date as "endDate", a.is_current as "isCurrent",
        a.display_order as "displayOrder", a.visibility, a.is_featured as "isFeatured",
@@ -616,10 +637,10 @@ export async function listPublishedArticles(
      left join media_asset m
        on m.id = a.cover_media_id and m.visibility = 'PUBLIC' and m.deleted_at is null
      where a.visibility = 'PUBLIC' and a.deleted_at is null
-       and a.status = 'PUBLISHED'
-       and a.published_at is not null and a.published_at <= now()
+       and ${publishedNow('a')}
+       and (a.published_at is null or a.published_at <= now())
        and ($2::boolean is false or a.is_featured)
-     order by a.is_featured desc, a.published_at desc
+     order by a.is_featured desc, coalesce(a.published_at, a.scheduled_for) desc
      limit $1`,
     [resolveLimit(options), options.featuredOnly ?? false],
   );
@@ -630,7 +651,8 @@ export async function listPublishedArticles(
     slug: row.slug,
     excerpt: row.excerpt,
     contentMd: row.contentMd,
-    status: row.status,
+    publishState: row.publishState,
+    scheduledFor: row.scheduledFor ? row.scheduledFor.toISOString() : null,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     readingMinutes: row.readingMinutes,
     coverMedia: row.coverId ? { id: row.coverId, altText: row.coverAltText } : null,
@@ -665,6 +687,7 @@ export async function listPublicTimeline(
      from timeline_entry t
      left join organization o on o.id = t.organization_id and o.deleted_at is null
      where t.visibility = 'PUBLIC' and t.deleted_at is null
+       and ${publishedNow('t')}
        and ($2::boolean is false or t.is_featured)
      order by t.start_date desc, t.display_order asc
      limit $1`,

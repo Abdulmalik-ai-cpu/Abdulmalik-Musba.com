@@ -1,4 +1,8 @@
 import { listAuditEntries } from '@portfolio/database';
+import { resetEnvCache } from '@portfolio/config';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { SESSION_COOKIE_NAME, createSuperAdmin } from '@portfolio/security';
 import { NextRequest } from 'next/server';
 import type { NextResponse } from 'next/server';
@@ -7,7 +11,10 @@ import { GET as adminSession } from '@/app/api/v1/admin/session/route';
 import { POST as loginRoute } from '@/app/api/v1/admin/auth/login/route';
 import { POST as logoutRoute } from '@/app/api/v1/admin/auth/logout/route';
 import { POST as uploadRoute } from '@/app/api/v1/admin/media/uploads/route';
-import { GET as privateDataGet, PUT as privateDataPut } from '@/app/api/v1/admin/private-data/route';
+import {
+  GET as privateDataGet,
+  PUT as privateDataPut,
+} from '@/app/api/v1/admin/private-data/route';
 import { testPool } from '../../../packages/database/tests/helpers';
 import { authServiceOptions } from '@/lib/security/config';
 import type { Pool } from 'pg';
@@ -18,8 +25,13 @@ const PASSWORD = 'a-long-passphrase-for-2026';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
 
 let pool: Pool;
+let storageRoot: string;
 
 beforeAll(async () => {
+  // The storage port writes real bytes; tests never touch the working directory (§15).
+  storageRoot = mkdtempSync(path.join(tmpdir(), 'portfolio-media-'));
+  process.env.STORAGE_LOCAL_ROOT = storageRoot;
+  resetEnvCache();
   pool = testPool();
   await createSuperAdmin(authServiceOptions(), { email: EMAIL, password: PASSWORD });
 });
@@ -40,7 +52,11 @@ function loginRequest(body: unknown, origin = ORIGIN): NextRequest {
   });
 }
 
-function withCookie(url: string, token: string, init: { method?: string; origin?: string } = {}): NextRequest {
+function withCookie(
+  url: string,
+  token: string,
+  init: { method?: string; origin?: string } = {},
+): NextRequest {
   return new NextRequest(`${ORIGIN}${url}`, {
     method: init.method ?? 'GET',
     headers: {
@@ -73,7 +89,9 @@ describe('admin login route', () => {
   });
 
   it('rejects a bad password without revealing why', async () => {
-    const response = await loginRoute(loginRequest({ email: EMAIL, password: 'wrong-passphrase-1234' }));
+    const response = await loginRoute(
+      loginRequest({ email: EMAIL, password: 'wrong-passphrase-1234' }),
+    );
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ error: 'invalid_credentials' });
   });
@@ -124,7 +142,10 @@ describe('admin session route', () => {
     const response = await adminSession(withCookie('/api/v1/admin/session', token));
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { user: { email: string; role: string }; permissions: string[] };
+    const body = (await response.json()) as {
+      user: { email: string; role: string };
+      permissions: string[];
+    };
     expect(body.user.email).toBe(EMAIL);
     expect(body.user.role).toBe('SUPER_ADMIN');
     expect(body.permissions).toContain('security.manage');
@@ -132,7 +153,9 @@ describe('admin session route', () => {
 
   it('rejects the session again after logout', async () => {
     const token = await signIn();
-    const logout = await logoutRoute(withCookie('/api/v1/admin/auth/logout', token, { method: 'POST' }));
+    const logout = await logoutRoute(
+      withCookie('/api/v1/admin/auth/logout', token, { method: 'POST' }),
+    );
     expect(logout.status).toBe(200);
 
     const afterwards = await adminSession(withCookie('/api/v1/admin/session', token));
@@ -168,11 +191,17 @@ describe('upload intake', () => {
   it('rejects a file whose bytes contradict its declared type and audits the rejection', async () => {
     const token = await signIn();
     const response = await uploadRoute(
-      uploadRequest(token, new File([new Uint8Array([1, 2, 3, 4])], 'portrait.png', { type: 'image/png' })),
+      uploadRequest(
+        token,
+        new File([new Uint8Array([1, 2, 3, 4])], 'portrait.png', { type: 'image/png' }),
+      ),
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: 'unsafe_upload', code: 'content_mismatch' });
+    expect(await response.json()).toMatchObject({
+      error: 'unsafe_upload',
+      code: 'content_mismatch',
+    });
 
     const entries = await listAuditEntries(pool, { limit: 5 });
     expect(entries[0]?.action).toBe('MEDIA_UPLOAD_REJECTED');
@@ -181,25 +210,37 @@ describe('upload intake', () => {
   it('rejects an executable disguised as an image', async () => {
     const token = await signIn();
     const response = await uploadRoute(
-      uploadRequest(token, new File([new Uint8Array([0x4d, 0x5a, 0x90])], 'setup.png', { type: 'image/png' })),
+      uploadRequest(
+        token,
+        new File([new Uint8Array([0x4d, 0x5a, 0x90])], 'setup.png', { type: 'image/png' }),
+      ),
     );
     expect(response.status).toBe(400);
   });
 
-  it('validates a real image and refuses to pretend it was stored', async () => {
+  it('stores a real image and records it in the library', async () => {
     const token = await signIn();
     const response = await uploadRoute(
       uploadRequest(token, new File([PNG], 'portrait.png', { type: 'image/png' })),
     );
 
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      error: 'storage_not_configured',
-      validated: { mimeType: 'image/png' },
-    });
+    expect(response.status).toBe(201);
+    const payload = (await response.json()) as { data: { id: string; mimeType: string } };
+    expect(payload.data.mimeType).toBe('image/png');
+
+    const asset = await pool.query(
+      'select storage_bucket, storage_path from media_asset where id = $1',
+      [payload.data.id],
+    );
+    const stored = asset.rows[0] as { storage_bucket: string; storage_path: string };
+    // The stored path is generated, so it reveals nothing about the original name.
+    expect(stored.storage_path).toMatch(/^\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/);
+    expect(existsSync(path.join(storageRoot, stored.storage_bucket, stored.storage_path))).toBe(
+      true,
+    );
 
     const entries = await listAuditEntries(pool, { limit: 5 });
-    expect(entries[0]?.action).toBe('MEDIA_UPLOAD_VALIDATED');
+    expect(entries[0]?.action).toBe('MEDIA_UPLOADED');
   });
 });
 
@@ -216,7 +257,11 @@ describe('private personal data', () => {
   function putRequest(token: string, body: unknown, origin = ORIGIN): NextRequest {
     return new NextRequest(`${ORIGIN}/api/v1/admin/private-data`, {
       method: 'PUT',
-      headers: { 'content-type': 'application/json', origin, cookie: `${SESSION_COOKIE_NAME}=${token}` },
+      headers: {
+        'content-type': 'application/json',
+        origin,
+        cookie: `${SESSION_COOKIE_NAME}=${token}`,
+      },
       body: JSON.stringify(body),
     });
   }
@@ -287,7 +332,9 @@ describe('private personal data', () => {
 
   it('rejects an impossible date of birth', async () => {
     const token = await signIn();
-    const response = await privateDataPut(putRequest(token, { ...PRIVATE, dateOfBirth: '12/04/1990' }));
+    const response = await privateDataPut(
+      putRequest(token, { ...PRIVATE, dateOfBirth: '12/04/1990' }),
+    );
     expect(response.status).toBe(400);
   });
 });

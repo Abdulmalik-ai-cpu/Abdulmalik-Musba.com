@@ -1,0 +1,18 @@
+import { ContentError } from '@portfolio/database';
+import type { NextResponse } from 'next/server';
+import { errorResponse } from '@/lib/security/respond';
+
+/**
+ * Maps a CMS failure onto a coded response. The message is written for the owner, the code for
+ * the client; neither ever carries a stack trace or a SQL fragment (§78).
+ */
+export function contentErrorResponse(error: unknown): NextResponse {
+  if (error instanceof ContentError) {
+    return errorResponse(error.status, error.code, { message: error.message });
+  }
+
+  console.error('[admin-content] unhandled failure', {
+    name: error instanceof Error ? error.name : 'Unknown',
+  });
+  return errorResponse(500, 'internal_error');
+}
