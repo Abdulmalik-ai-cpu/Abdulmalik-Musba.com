@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { createRequestId, logApiRequest } from '@/lib/observability/access-log';
 
 /**
  * A per-request Content-Security-Policy with a nonce (§36). Next.js reads the nonce from this
@@ -7,6 +8,16 @@ import { NextResponse, type NextRequest } from 'next/server';
  */
 export function middleware(request: NextRequest): NextResponse {
   const nonce = createNonce();
+  const requestId = request.headers.get('x-request-id') ?? createRequestId();
+
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    logApiRequest({
+      requestId,
+      method: request.method,
+      path: request.nextUrl.pathname,
+      at: new Date(),
+    });
+  }
 
   const policy = [
     "default-src 'self'",
@@ -24,10 +35,12 @@ export function middleware(request: NextRequest): NextResponse {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('x-request-id', requestId);
   requestHeaders.set('Content-Security-Policy', policy);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', policy);
+  response.headers.set('x-request-id', requestId);
   return response;
 }
 

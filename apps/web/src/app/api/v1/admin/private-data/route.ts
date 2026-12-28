@@ -14,6 +14,21 @@ const optionalText = (max: number) =>
     .union([z.string().trim().max(max), z.null()])
     .transform((value) => (value === '' ? null : value));
 
+const PRIVATE_FIELDS = [
+  'legalName',
+  'dateOfBirth',
+  'phone',
+  'postalAddress',
+  'emergencyContact',
+  'notes',
+] as const;
+
+type PrivateFields = Partial<Record<(typeof PRIVATE_FIELDS)[number], string | null>>;
+
+/** Whether each field holds a value. The audit trail records shape, never content (§38, §120). */
+const presence = (record: PrivateFields | null): Record<string, boolean> =>
+  Object.fromEntries(PRIVATE_FIELDS.map((field) => [field, (record?.[field] ?? null) !== null]));
+
 const privateDataSchema = z.object({
   legalName: optionalText(200),
   dateOfBirth: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal(''), z.null()]).transform((value) => (value === '' ? null : value)),
@@ -58,10 +73,12 @@ export async function PUT(request: NextRequest): Promise<Response> {
   const parsed = await parseJson(request, privateDataSchema);
   if (!parsed.ok) return errorResponse(400, 'invalid_request', { problems: parsed.problems });
 
-  const saved = await savePrivatePersonalData(getDefaultPool(), parsed.data);
+  const db = getDefaultPool();
+  const previous = await getPrivatePersonalData(db);
+  const saved = await savePrivatePersonalData(db, parsed.data);
   const meta = requestMeta(request);
 
-  await recordAudit(getDefaultPool(), {
+  await recordAudit(db, {
     action: 'PRIVATE_DATA_UPDATED',
     actorUserId: guard.context.principal.userId,
     actorEmail: guard.context.principal.email,
@@ -71,6 +88,8 @@ export async function PUT(request: NextRequest): Promise<Response> {
         .filter(([, value]) => value !== null)
         .map(([field]) => field),
     },
+    previousState: presence(previous),
+    resultingState: presence(saved),
     ipHash: meta.ipHash,
     userAgent: meta.userAgent,
   });

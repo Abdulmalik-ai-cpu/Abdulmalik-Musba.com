@@ -492,6 +492,41 @@ export async function countLoginFailures(
   return result.rows[0] ?? { emailFailures: 0, ipFailures: 0 };
 }
 
+export interface LoginAttemptSummary {
+  outcome: LoginOutcome;
+  ipHash: string | null;
+  createdAt: Date;
+}
+
+/**
+ * Sign-in activity for the monitoring view (§34). The ledger only ever holds hashes, so this
+ * returns nothing that identifies a person or an address in clear.
+ */
+export async function listRecentLoginAttempts(
+  db: SqlExecutor,
+  input: { limit: number },
+): Promise<LoginAttemptSummary[]> {
+  const result = await db.query<LoginAttemptSummary>(
+    `select outcome, ip_hash as "ipHash", created_at as "createdAt"
+       from admin_login_attempt
+      order by created_at desc
+      limit $1`,
+    [Math.min(Math.max(input.limit, 1), 200)],
+  );
+  return result.rows;
+}
+
+/** Failed attempts from every source since `since`, the signal a spike would show (§34). */
+export async function countFailuresSince(db: SqlExecutor, since: Date): Promise<number> {
+  const result = await db.query<{ failures: number }>(
+    `select count(*)::int as failures
+       from admin_login_attempt
+      where created_at >= $1 and outcome = any($2::login_outcome[])`,
+    [since, FAILURE_OUTCOMES],
+  );
+  return result.rows[0]?.failures ?? 0;
+}
+
 export async function createRecoveryToken(
   db: SqlExecutor,
   input: { userId: string; tokenHash: string; expiresAt: Date },

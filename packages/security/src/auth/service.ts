@@ -2,6 +2,7 @@ import {
   activateAdminMfa,
   consumeLoginChallenge,
   consumeRecoveryToken,
+  countFailuresSince,
   countLoginFailures,
   createAdminSession,
   createAdminUser,
@@ -11,6 +12,7 @@ import {
   findAdminUserById,
   findSessionWithUserByTokenHash,
   listAdminSessions,
+  listRecentLoginAttempts,
   recordAcceptedTotpCounter,
   recordAudit,
   recordLoginAttempt,
@@ -25,6 +27,7 @@ import {
   type AdminSessionSummary,
   type AdminUserRecord,
   type AuditEntryInput,
+  type LoginAttemptSummary,
   type LoginOutcome,
   type SqlExecutor,
 } from '@portfolio/database';
@@ -192,6 +195,12 @@ async function issueSession(
   });
 
   await recordLoginSuccess(ctx.db, user.id, now);
+  await recordLoginAttempt(ctx.db, {
+    emailHash: hashIdentifier(normalizeEmail(user.email), ctx.identifierSalt),
+    ipHash: meta.ipHash ?? null,
+    outcome: 'SUCCESS',
+    at: now,
+  });
 
   return {
     sessionId: session.id,
@@ -742,6 +751,35 @@ export async function listSessions(
     currentSessionId: session.sessionId,
     now: ctx.now(),
   });
+}
+
+export interface SignInActivity {
+  attempts: LoginAttemptSummary[];
+  /** Failures across all sources in the last 24 hours; a spike is what an attack looks like. */
+  failuresLastDay: number;
+}
+
+/**
+ * Sign-in activity for the monitoring view (§34). Requires a valid session and returns only
+ * what the attempt ledger keeps: outcomes, timestamps and hashed addresses.
+ */
+export async function signInActivity(
+  options: AuthServiceOptions,
+  input: { token: string; limit?: number },
+): Promise<SignInActivity | null> {
+  const ctx = resolveOptions(options);
+  const session = await validateSession(options, input.token);
+  if (!session) return null;
+
+  const now = ctx.now();
+  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  const [attempts, failuresLastDay] = await Promise.all([
+    listRecentLoginAttempts(ctx.db, { limit: input.limit ?? 20 }),
+    countFailuresSince(ctx.db, since),
+  ]);
+
+  return { attempts, failuresLastDay };
 }
 
 export async function revokeOtherSessions(

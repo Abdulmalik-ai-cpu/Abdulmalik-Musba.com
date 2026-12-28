@@ -391,6 +391,32 @@ describe('password change and recovery', () => {
   });
 });
 
+describe('sign-in monitoring', () => {
+  it('summarizes recent attempts as outcomes and hashes, and counts the failures', async () => {
+    await auth.loginWithPassword(options(), { email: EMAIL, password: 'wrong-passphrase-000' });
+    advance(1);
+    const login = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    expect(login.status).toBe('authenticated');
+    if (login.status !== 'authenticated') return;
+
+    const activity = await auth.signInActivity(options(), { token: login.session.token, limit: 10 });
+    expect(activity).not.toBeNull();
+    if (!activity) return;
+
+    expect(activity.attempts.map((attempt) => attempt.outcome)).toEqual(['SUCCESS', 'BAD_PASSWORD']);
+    expect(activity.failuresLastDay).toBe(1);
+    expect(activity.attempts[0]?.createdAt.toISOString()).toBe(clock.toISOString());
+
+    const serialized = JSON.stringify(activity);
+    expect(serialized).not.toContain(EMAIL);
+    expect(serialized).not.toContain(login.session.token);
+  });
+
+  it('refuses to report activity without a valid session', async () => {
+    expect(await auth.signInActivity(options(), { token: 'forged-token' })).toBeNull();
+  });
+});
+
 describe('audit trail', () => {
   it('records the actor, action and result of administrative steps without secrets', async () => {
     const session = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
