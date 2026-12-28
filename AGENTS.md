@@ -67,6 +67,9 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   exception: their `status` is the publishing lifecycle, so `article` carries the first two only.
 - TypeScript value domains in `packages/domain/src/enums.ts` must match PostgreSQL enums;
   `packages/database/tests/schema.test.ts` compares them.
+- A stint (`experience`) either writes its own `role_title` or links a `role` row; the database
+  enforces exactly one, so the display title never has two sources (`coalesce(role.title,
+  experience.role_title)`).
 - Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null`, and for articles
   `status = 'PUBLISHED' and published_at <= now()`.
 - Never commit owner content or fixtures: the site must show honest empty states until real

@@ -6,6 +6,7 @@ import type {
   Project,
   Publication,
   ResearchProject,
+  Role,
   Skill,
   TimelineEntry,
   TimeAwareFields,
@@ -113,6 +114,7 @@ export async function listPublicEducation(
 
 interface ExperienceRow extends TimeAwareRow {
   id: string;
+  roleId: string | null;
   roleTitle: string;
   employmentType: Experience['employmentType'];
   locationText: string | null;
@@ -132,7 +134,8 @@ export async function listPublicExperience(
 ): Promise<Experience[]> {
   const result = await db.query<ExperienceRow>(
     `select
-       x.id, x.role_title as "roleTitle", x.employment_type as "employmentType",
+       x.id, x.role_id as "roleId", coalesce(r.title, x.role_title) as "roleTitle",
+       x.employment_type as "employmentType",
        x.location_text as "locationText", x.description, x.achievements,
        x.start_date as "startDate", x.end_date as "endDate", x.is_current as "isCurrent",
        x.display_order as "displayOrder", x.visibility, x.is_featured as "isFeatured",
@@ -141,6 +144,7 @@ export async function listPublicExperience(
        o.url as "organizationUrl"
      from experience x
      join organization o on o.id = x.organization_id and o.deleted_at is null
+     left join role r on r.id = x.role_id
      where x.visibility = 'PUBLIC' and x.deleted_at is null
        and ($2::boolean is false or x.is_featured)
      order by x.is_featured desc, x.display_order asc, x.start_date desc
@@ -151,6 +155,7 @@ export async function listPublicExperience(
   return result.rows.map((row) => ({
     id: row.id,
     roleTitle: row.roleTitle,
+    role: row.roleId === null ? null : { id: row.roleId, title: row.roleTitle },
     employmentType: row.employmentType,
     locationText: row.locationText,
     description: row.description,
@@ -165,6 +170,63 @@ export async function listPublicExperience(
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
+}
+
+interface RoleRow extends TimeAwareRow {
+  id: string;
+  title: string;
+  description: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  organizationId: string | null;
+  organizationName: string | null;
+  organizationKind: NonNullable<Role['organization']>['kind'] | null;
+  organizationUrl: string | null;
+}
+
+/** The role register (§7). A soft-deleted organization leaves the role without one. */
+export async function listPublicRoles(
+  db: SqlExecutor,
+  options: ListOptions = {},
+): Promise<Role[]> {
+  const result = await db.query<RoleRow>(
+    `select
+       r.id, r.title, r.description,
+       r.start_date as "startDate", r.end_date as "endDate", r.is_current as "isCurrent",
+       r.display_order as "displayOrder", r.visibility, r.is_featured as "isFeatured",
+       r.evidence_url as "evidenceUrl", r.created_at as "createdAt", r.updated_at as "updatedAt",
+       o.id as "organizationId", o.name as "organizationName", o.kind as "organizationKind",
+       o.url as "organizationUrl"
+     from role r
+     left join organization o on o.id = r.organization_id and o.deleted_at is null
+     where r.visibility = 'PUBLIC' and r.deleted_at is null
+       and ($2::boolean is false or r.is_featured)
+     order by r.is_featured desc, r.display_order asc, r.start_date desc
+     limit $1`,
+    [resolveLimit(options), options.featuredOnly ?? false],
+  );
+
+  return result.rows.map((row) => {
+    const organization =
+      row.organizationId && row.organizationName && row.organizationKind
+        ? {
+            id: row.organizationId,
+            name: row.organizationName,
+            kind: row.organizationKind,
+            url: row.organizationUrl,
+          }
+        : null;
+
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      organization,
+      ...timeAware(row),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  });
 }
 
 interface ResearchAreaRef {

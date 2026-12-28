@@ -168,6 +168,118 @@ describe('time-aware invariants (§7)', () => {
   });
 });
 
+describe('role register (§7, §19)', () => {
+  it('applies the record-lifecycle checks to a role', async () => {
+    await expect(
+      insertRow(pool, 'role', fixtures.role({ start_date: '2023-01-01', end_date: '2020-01-01' })),
+    ).rejects.toThrow(/role_period_valid/i);
+
+    await expect(
+      insertRow(
+        pool,
+        'role',
+        fixtures.role({ is_current: true, end_date: '2023-01-31', status: 'ONGOING' }),
+      ),
+    ).rejects.toThrow(/role_current_open/i);
+
+    await expect(
+      insertRow(
+        pool,
+        'role',
+        fixtures.role({ is_current: true, end_date: null, status: 'COMPLETED' }),
+      ),
+    ).rejects.toThrow(/role_status_current_consistent/i);
+  });
+
+  it('keeps one live role per title and organization, and allows a retitled replacement', async () => {
+    const organizationId = await insertRow(
+      pool,
+      'organization',
+      fixtures.organization({ kind: 'EMPLOYER' }),
+    );
+    const roleId = await insertRow(
+      pool,
+      'role',
+      fixtures.role({ title: 'Lecturer', organization_id: organizationId }),
+    );
+
+    await expect(
+      insertRow(pool, 'role', fixtures.role({ title: '  lecturer ', organization_id: organizationId })),
+    ).rejects.toThrow(/role_title_unique/i);
+
+    await pool.query('update role set deleted_at = now() where id = $1', [roleId]);
+    await expect(
+      insertRow(pool, 'role', fixtures.role({ title: 'Lecturer', organization_id: organizationId })),
+    ).resolves.toBeTruthy();
+  });
+
+  it('gives a stint exactly one title source', async () => {
+    const organizationId = await insertRow(
+      pool,
+      'organization',
+      fixtures.organization({ kind: 'EMPLOYER' }),
+    );
+    const roleId = await insertRow(pool, 'role', fixtures.role());
+
+    await expect(
+      insertRow(pool, 'experience', fixtures.experience(organizationId, { role_id: roleId })),
+    ).rejects.toThrow(/experience_title_source/i);
+
+    await expect(
+      insertRow(
+        pool,
+        'experience',
+        fixtures.experience(organizationId, { role_title: null }),
+      ),
+    ).rejects.toThrow(/experience_title_source/i);
+
+    await expect(
+      insertRow(
+        pool,
+        'experience',
+        fixtures.experience(organizationId, { role_title: null, role_id: roleId }),
+      ),
+    ).resolves.toBeTruthy();
+  });
+
+  it('refuses to delete a role that still has stints', async () => {
+    const organizationId = await insertRow(
+      pool,
+      'organization',
+      fixtures.organization({ kind: 'EMPLOYER' }),
+    );
+    const roleId = await insertRow(pool, 'role', fixtures.role());
+    await insertRow(
+      pool,
+      'experience',
+      fixtures.experience(organizationId, { role_title: null, role_id: roleId }),
+    );
+
+    await expect(pool.query('delete from role where id = $1', [roleId])).rejects.toThrow(
+      /foreign key|violates/i,
+    );
+  });
+
+  it('lets a role own media and external links like any other record', async () => {
+    const roleId = await insertRow(pool, 'role', fixtures.role());
+    const mediaId = await insertRow(pool, 'media_asset', fixtures.mediaAsset());
+
+    await expect(
+      insertRow(pool, 'media_link', { media_asset_id: mediaId, role_id: roleId }),
+    ).resolves.toBeTruthy();
+    await expect(
+      insertRow(pool, 'external_link', { url: 'https://example.com/role', role_id: roleId }),
+    ).resolves.toBeTruthy();
+    await expect(
+      insertRow(pool, 'external_link', {
+        url: 'https://example.com/two-owners',
+        role_id: roleId,
+        project_id: await insertRow(pool, 'project', fixtures.project({ slug: 'role-link-project' })),
+      }),
+    ).rejects.toThrow(/external_link_single_owner/i);
+  });
+});
+
 describe('unique constraints (§28)', () => {
   it('keeps project slugs unique but allows reuse after soft deletion', async () => {
     const slug = 'reusable-slug';

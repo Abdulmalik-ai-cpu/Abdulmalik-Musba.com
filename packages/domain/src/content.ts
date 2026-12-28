@@ -55,9 +55,18 @@ export interface Education extends Identified, TimeAwareFields, Timestamped {
   locationText: string | null;
 }
 
+/** A position the owner held (§7). Stints reference it; it outlives a single contract. */
+export interface Role extends Identified, TimeAwareFields, Timestamped {
+  title: string;
+  organization: Pick<Organization, 'id' | 'name' | 'kind' | 'url'> | null;
+  description: string | null;
+}
+
 export interface Experience extends Identified, TimeAwareFields, Timestamped {
   organization: Pick<Organization, 'id' | 'name' | 'kind' | 'url'>;
+  /** Always present: the registered role's title when one is linked, otherwise the stint's own. */
   roleTitle: string;
+  role: Pick<Role, 'id' | 'title'> | null;
   employmentType: EmploymentType;
   locationText: string | null;
   description: string | null;
