@@ -30,6 +30,22 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   -c "create database portfolio_dev;" -c "create database portfolio_test;"
 ```
 
+## Authentication and the admin portal (Group B)
+
+- One account, role `SUPER_ADMIN`, created only by the CLI:
+  `npm run auth:create-admin -- --email <address>` (prints a generated password once).
+- Recovery and second-factor reset: `npm run auth:recover -- --email <address>` and
+  `npm run auth:reset-mfa -- --email <address>`. There is no HTTP endpoint that mints tokens or
+  accounts.
+- `AUTH_ENCRYPTION_KEY` (32 bytes, base64 or hex) is required before MFA enrolment; without it
+  enrolment answers 503 instead of storing a seed in clear. `ADMIN_IDENTIFIER_SALT` keys the
+  hashes of emails and IP addresses.
+- Sessions are rows in `admin_session`; the cookie carries an opaque token and the database keeps
+  only its SHA-256 hash. Idle 30 minutes, absolute 720 minutes, both configurable.
+- `packages/security/src/auth/service.ts` is the only place that writes sessions, the throttle
+  ledger, recovery tokens and audit entries.
+- Model and rationale: `docs/architecture/security.md`, `docs/decisions/0002-*.md`.
+
 ## Deployment (Vercel)
 
 - The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
@@ -50,10 +66,18 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   `status = 'PUBLISHED' and published_at <= now()`.
 - Never commit owner content or fixtures: the site must show honest empty states until real
   data exists.
-- `/admin` stays unreachable unless `ADMIN_AREA_ENABLED=true`; authentication is Group B.
+- `/admin` stays unreachable unless `ADMIN_AREA_ENABLED=true`. Every admin route is guarded:
+  pages in the portal layout, API handlers with `authorizeAdminRequest`, state changes with
+  `assertRequestOrigin`.
 - Design tokens live in `apps/web/src/app/globals.css`; components must not use raw hex values.
 
 ## Gotchas
+
+- Integration tests truncate tables. `tests/test-database.ts` refuses a database whose name does
+  not contain `test`, so `portfolio_test` is the only safe target and `portfolio_dev` keeps its
+  data.
+- The sandbox GitHub token is a read-only installation token: `git push` needs the owner's
+  `PORT_DEV` personal access token. Without it, commits stay local.
 
 - `@portfolio/config` loads the nearest `.env.local`/`.env` into `process.env`. Variables
   already set in the environment win. Next.js does not load the repository-root env file itself.
