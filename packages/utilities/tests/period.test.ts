@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPublicStorageUrl,
+  formatDate,
   formatMonthYear,
   formatPeriod,
   slugify,
@@ -97,5 +98,16 @@ describe('buildPublicStorageUrl', () => {
     expect(buildPublicStorageUrl('https://example.test/storage/v1/', 'media', 'x.png')).toBe(
       'https://example.test/storage/v1/object/public/media/x.png',
     );
+  });
+});
+
+describe('formatDate', () => {
+  it('renders a timestamp as a readable day, month and year', () => {
+    expect(formatDate('2024-05-02T10:00:00.000Z')).toBe('2 May 2024');
+    expect(formatDate('2024-05-02')).toBe('2 May 2024');
+  });
+
+  it('returns unparseable input untouched', () => {
+    expect(formatDate('not-a-date')).toBe('not-a-date');
   });
 });

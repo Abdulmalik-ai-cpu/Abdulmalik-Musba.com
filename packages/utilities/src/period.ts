@@ -12,6 +12,20 @@ export function formatMonthYear(isoDate: string): string {
   return monthYearFormatter.format(date);
 }
 
+const dayMonthYearFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Formats a timestamp or ISO date as "1 Feb 2025" for publication dates. */
+export function formatDate(value: string): string {
+  const isoDate = value.slice(0, 10);
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? isoDate : dayMonthYearFormatter.format(date);
+}
+
 /**
  * Renders a §7 period for the public website: "Mar 2024 – Present", "Mar 2024 – Aug 2025",
  * or "Aug 2025" for a single point in time.

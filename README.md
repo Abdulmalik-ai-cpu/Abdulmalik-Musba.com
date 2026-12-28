@@ -73,20 +73,20 @@ npm run dev                       # http://localhost:12000
 
 ## Environment variables
 
-| Variable                        | Required | Notes                                            |
-| ------------------------------- | -------- | ------------------------------------------------ |
-| `DATABASE_URL`                  | yes      | Server-side only. Never exposed to the browser.  |
-| `TEST_DATABASE_URL`             | tests    | Database name must contain `test`.               |
-| `NEXT_PUBLIC_SITE_URL`          | optional | Canonical origin used for metadata.              |
-| `SITE_NAME`                     | optional | Fallback site name; real identity comes from DB. |
-| `NEXT_PUBLIC_SUPABASE_URL`      | optional | Storage base URL for public media.               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | optional | Reserved for the storage milestone (D2).         |
-| `SUPABASE_SERVICE_ROLE_KEY`     | optional | Server-only; never prefix with `NEXT_PUBLIC_`.   |
-| `ADMIN_AREA_ENABLED`            | no       | Opens `/admin`; a signed-in session is still required. |
-| `AUTH_ENCRYPTION_KEY`           | for MFA  | 32 bytes, base64 or hex (`openssl rand -base64 32`). |
-| `ADMIN_IDENTIFIER_SALT`         | recommended | Keys the hashes of admin emails and addresses. |
-| `ADMIN_SESSION_IDLE_MINUTES`    | no (30)  | Idle session lifetime.                           |
-| `ADMIN_SESSION_ABSOLUTE_MINUTES`| no (720) | Absolute session lifetime.                       |
+| Variable                         | Required    | Notes                                                  |
+| -------------------------------- | ----------- | ------------------------------------------------------ |
+| `DATABASE_URL`                   | yes         | Server-side only. Never exposed to the browser.        |
+| `TEST_DATABASE_URL`              | tests       | Database name must contain `test`.                     |
+| `NEXT_PUBLIC_SITE_URL`           | optional    | Canonical origin used for metadata.                    |
+| `SITE_NAME`                      | optional    | Fallback site name; real identity comes from DB.       |
+| `NEXT_PUBLIC_SUPABASE_URL`       | optional    | Storage base URL for public media.                     |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | optional    | Reserved for the storage milestone (D2).               |
+| `SUPABASE_SERVICE_ROLE_KEY`      | optional    | Server-only; never prefix with `NEXT_PUBLIC_`.         |
+| `ADMIN_AREA_ENABLED`             | no          | Opens `/admin`; a signed-in session is still required. |
+| `AUTH_ENCRYPTION_KEY`            | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).   |
+| `ADMIN_IDENTIFIER_SALT`          | recommended | Keys the hashes of admin emails and addresses.         |
+| `ADMIN_SESSION_IDLE_MINUTES`     | no (30)     | Idle session lifetime.                                 |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES` | no (720)    | Absolute session lifetime.                             |
 
 One `.env.local` at the repository root is read by the app, the CLI scripts and the tests.
 Variables already present in the environment always win, so hosts and CI keep control.
@@ -132,6 +132,24 @@ settings, the audit log, the security panel and the private-data view.
 - **Honest numbers.** The dashboard counts what is in the database, points at what needs
   attention, and shows an empty state instead of sample content.
 
+## Public website (Group D)
+
+Every public route is server-rendered from published content only (§20, §23): `/`, `/about`,
+`/education`, `/experience`, `/research`, `/projects`, `/publications`, `/skills`, `/achievements`,
+`/writing` with article pages, `/timeline`, `/contact` and the managed `/pages/<slug>` route.
+
+- **Published content only.** Repositories filter visibility, soft deletion and the publishing
+  gate; a section switched off in the CMS drops out of the navigation and its route answers 404.
+- **Honest empty states.** Loaders return `ready`, `unavailable` or `not-configured`, so an empty
+  database or an outage renders a plain explanation instead of a 500 or invented entries.
+- **One design system.** `globals.css` holds the §24 palette and tokens; `public.css` composes the
+  components from them. `PageHeader` owns the single h1, and the markdown renderer escapes before
+  it emits any tag.
+- **Readable dates.** `formatPeriod`, `formatMonthYear` and `formatDate` render "Mar 2024",
+  "1 Feb 2025" and "Mar 2024 – Present" in UTC, never a raw database date.
+- **Contact without delivery.** The contact page shows the published email, profiles and contact
+  links; message delivery is Group F and is not faked.
+
 ## Database
 
 Migrations live in `database/migrations` and are applied in filename order inside individual
@@ -171,5 +189,5 @@ wrong is in [`docs/security/incident-response.md`](docs/security/incident-respon
 - `docs/architecture/security.md` — threat boundaries, sessions, MFA, audit, uploads
 - `docs/security/incident-response.md` — the runbook for the six incident types
 - `docs/decisions/` — one record per decision: 0001 stack, 0002 authentication, 0003 database,
-  0004 content model, 0005 role register, 0006 CMS and publishing
+  0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering
 - `docs/development/workflow.md` — how to add an entity, a migration or a query

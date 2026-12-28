@@ -315,6 +315,74 @@ export async function listPublicResearchProjects(
   return result.rows.map(mapResearchProject);
 }
 
+/** Research detail: the project plus the work it produced, for the §9 research page. */
+export interface ResearchProjectDetail extends ResearchProject {
+  publications: Array<Pick<Publication, 'id' | 'title' | 'slug'>>;
+  projects: Array<Pick<Project, 'id' | 'title' | 'slug'>>;
+}
+
+export async function getPublicResearchProjectBySlug(
+  db: SqlExecutor,
+  slug: string,
+): Promise<ResearchProjectDetail | null> {
+  const result = await db.query<ResearchProjectRow>(
+    `${researchProjectSelect} where r.slug = $1 and r.visibility = 'PUBLIC'
+       and r.deleted_at is null and ${publishedNow('r')} limit 1`,
+    [slug],
+  );
+
+  const row = result.rows[0];
+  if (!row) return null;
+
+  const [publications, projects] = await Promise.all([
+    db.query<{ id: string; title: string; slug: string }>(
+      `select p.id, p.title, p.slug
+         from publication_research rp
+         join publication p on p.id = rp.publication_id
+        where rp.research_project_id = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+          and ${publishedNow('p')}
+        order by p.start_date desc, p.title`,
+      [row.id],
+    ),
+    db.query<{ id: string; title: string; slug: string }>(
+      `select p.id, p.title, p.slug
+         from project_research pr
+         join project p on p.id = pr.project_id
+        where pr.research_project_id = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+          and ${publishedNow('p')}
+        order by pr.display_order, p.title`,
+      [row.id],
+    ),
+  ]);
+
+  return { ...mapResearchProject(row), publications: publications.rows, projects: projects.rows };
+}
+
+export interface PublicResearchArea {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  displayOrder: number;
+}
+
+/** Research interests (§9). Areas are a taxonomy, so the gate is visibility alone. */
+export async function listPublicResearchAreas(
+  db: SqlExecutor,
+  options: ListOptions = {},
+): Promise<PublicResearchArea[]> {
+  const result = await db.query<PublicResearchArea>(
+    `select id, name, slug, description, display_order as "displayOrder"
+       from research_area
+      where visibility = 'PUBLIC' and deleted_at is null
+      order by display_order asc, name asc
+      limit $1`,
+    [resolveLimit(options)],
+  );
+
+  return result.rows;
+}
+
 interface ProjectRow extends TimeAwareRow {
   id: string;
   title: string;
@@ -616,36 +684,27 @@ interface ArticleRow extends TimeAwareRow {
   coverAltText: string | null;
 }
 
-/**
- * Articles the public may read: PUBLISHED with a publication moment in the past, or SCHEDULED
- * whose moment has arrived. Drafts and future-scheduled articles never leak (§13, §17).
- */
-export async function listPublishedArticles(
-  db: SqlExecutor,
-  options: ListOptions = {},
-): Promise<Article[]> {
-  const result = await db.query<ArticleRow>(
-    `select
-       a.id, a.title, a.slug, a.excerpt, a.content_md as "contentMd", a.publish_state as "publishState",
-       a.scheduled_for as "scheduledFor",
-       a.published_at as "publishedAt", a.reading_minutes as "readingMinutes",
-       a.start_date as "startDate", a.end_date as "endDate", a.is_current as "isCurrent",
-       a.display_order as "displayOrder", a.visibility, a.is_featured as "isFeatured",
-       a.evidence_url as "evidenceUrl", a.created_at as "createdAt", a.updated_at as "updatedAt",
-       m.id as "coverId", m.alt_text as "coverAltText"
-     from article a
-     left join media_asset m
-       on m.id = a.cover_media_id and m.visibility = 'PUBLIC' and m.deleted_at is null
-     where a.visibility = 'PUBLIC' and a.deleted_at is null
-       and ${publishedNow('a')}
-       and (a.published_at is null or a.published_at <= now())
-       and ($2::boolean is false or a.is_featured)
-     order by a.is_featured desc, coalesce(a.published_at, a.scheduled_for) desc
-     limit $1`,
-    [resolveLimit(options), options.featuredOnly ?? false],
-  );
+const articleSelect = `
+  select
+    a.id, a.title, a.slug, a.excerpt, a.content_md as "contentMd", a.publish_state as "publishState",
+    a.scheduled_for as "scheduledFor",
+    a.published_at as "publishedAt", a.reading_minutes as "readingMinutes",
+    a.start_date as "startDate", a.end_date as "endDate", a.is_current as "isCurrent",
+    a.display_order as "displayOrder", a.visibility, a.is_featured as "isFeatured",
+    a.evidence_url as "evidenceUrl", a.created_at as "createdAt", a.updated_at as "updatedAt",
+    m.id as "coverId", m.alt_text as "coverAltText"
+  from article a
+  left join media_asset m
+    on m.id = a.cover_media_id and m.visibility = 'PUBLIC' and m.deleted_at is null
+`;
 
-  return result.rows.map((row) => ({
+/** Drafts and future-scheduled articles never leak (§13, §17). */
+const articleGate = `a.visibility = 'PUBLIC' and a.deleted_at is null
+       and ${publishedNow('a')}
+       and (a.published_at is null or a.published_at <= now())`;
+
+function mapArticle(row: ArticleRow): Article {
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
@@ -659,7 +718,41 @@ export async function listPublishedArticles(
     ...timeAware(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  }));
+  };
+}
+
+/**
+ * Articles the public may read: PUBLISHED with a publication moment in the past, or SCHEDULED
+ * whose moment has arrived. Drafts and future-scheduled articles never leak (§13, §17).
+ */
+export async function listPublishedArticles(
+  db: SqlExecutor,
+  options: ListOptions = {},
+): Promise<Article[]> {
+  const result = await db.query<ArticleRow>(
+    `${articleSelect}
+     where ${articleGate}
+       and ($2::boolean is false or a.is_featured)
+     order by a.is_featured desc, coalesce(a.published_at, a.scheduled_for) desc
+     limit $1`,
+    [resolveLimit(options), options.featuredOnly ?? false],
+  );
+
+  return result.rows.map(mapArticle);
+}
+
+/** One article for the reading page, under the same gate as the listing. */
+export async function getPublicArticleBySlug(
+  db: SqlExecutor,
+  slug: string,
+): Promise<Article | null> {
+  const result = await db.query<ArticleRow>(
+    `${articleSelect} where a.slug = $1 and ${articleGate} limit 1`,
+    [slug],
+  );
+
+  const row = result.rows[0];
+  return row ? mapArticle(row) : null;
 }
 
 interface TimelineRow extends TimeAwareRow {

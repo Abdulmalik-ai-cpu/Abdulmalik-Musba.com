@@ -33,8 +33,8 @@ lifecycle (`DRAFT` … `ARCHIVED`), not the record lifecycle, so there is no sta
 agreement to enforce; `article` has `article_period_valid` and `article_current_open` only, plus
 the rule that a scheduled or published article must have a publish moment.
 
-*Superseded by [0006](./0006-cms-and-publishing.md): the publishing lifecycle now lives in
-`publish_state` on every publishable table, and `article` simply has no record lifecycle.*
+_Superseded by [0006](./0006-cms-and-publishing.md): the publishing lifecycle now lives in
+`publish_state` on every publishable table, and `article` simply has no record lifecycle._
 
 ### Role is the experience row, not a register — superseded by [0005](./0005-role-register.md)
 

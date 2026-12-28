@@ -5,6 +5,9 @@ const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://portfolio:portfolio@127.0.0.1:5432/portfolio_test';
 
 export default defineConfig({
+  // The Next.js tsconfig keeps `jsx: preserve` for its own compiler; tests render components
+  // directly, so the test transform compiles JSX with the automatic runtime instead.
+  oxc: { jsx: { runtime: 'automatic' } },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'apps/web/src'),
@@ -14,7 +17,11 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['packages/**/tests/**/*.test.ts', 'apps/**/tests/**/*.test.ts'],
+    include: [
+      'packages/**/tests/**/*.test.ts',
+      'apps/**/tests/**/*.test.ts',
+      'apps/**/tests/**/*.test.tsx',
+    ],
     globalSetup: ['tests/global-setup.ts'],
     // Database tests share one schema; run files sequentially to keep state predictable.
     fileParallelism: false,

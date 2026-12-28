@@ -1,6 +1,9 @@
+import 'server-only';
+
 import {
   getDefaultPool,
   getPublicPageByKind,
+  getPublicPageBySlug,
   getSectionSettings,
   listPublicAchievements,
   listPublicEducation,
@@ -13,28 +16,36 @@ import {
   type PublicPage,
 } from '@portfolio/database';
 import type { SiteSection } from '@portfolio/domain';
+import { formatDate, formatPeriod } from '@portfolio/utilities';
+import { cache } from 'react';
 
-export interface HomeSectionItem {
+/**
+ * Managed pages (§21, §108): a page and its ordered sections, each resolved against the records
+ * of its kind. The same renderer serves the homepage, the About page and owner-created pages, so
+ * there is one page system rather than one per route.
+ */
+export interface SectionItem {
   id: string;
   title: string;
   subtitle: string | null;
   meta: string | null;
   href: string | null;
+  external: boolean;
 }
 
-export interface HomeSectionView {
+export interface SectionView {
   id: string;
   kind: string;
   heading: string | null;
   body: string | null;
   ctaLabel: string | null;
   ctaDestination: string | null;
-  items: HomeSectionItem[];
+  items: SectionItem[];
 }
 
-export interface HomePageContent {
+export interface ManagedPageContent {
   page: PublicPage;
-  sections: HomeSectionView[];
+  sections: SectionView[];
 }
 
 /** A section kind is switched off through its public section switch (§107). */
@@ -55,6 +66,8 @@ const SWITCH_FOR_KIND: Record<string, SiteSection | null> = {
   CONTACT_CTA: 'CONTACT',
 };
 
+const TEXT_SECTION_KINDS = ['HERO', 'INTRODUCTION', 'BIOGRAPHY', 'CUSTOM', 'CONTACT_CTA'];
+
 const DEFAULT_LIMIT = 6;
 
 function yearRange(
@@ -68,19 +81,21 @@ function yearRange(
   return `${start ?? '—'}–${end ?? '—'}`;
 }
 
-async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]> {
+async function itemsFor(kind: string, limit: number): Promise<SectionItem[]> {
   const db = getDefaultPool();
 
   switch (kind) {
     case 'FEATURED_PROJECTS': {
-      const rows = await listPublicProjects(db, { limit, featuredOnly: true });
-      const fallback = rows.length > 0 ? rows : await listPublicProjects(db, { limit });
-      return fallback.map((project) => ({
+      const featured = await listPublicProjects(db, { limit, featuredOnly: true });
+      const rows = featured.length > 0 ? featured : await listPublicProjects(db, { limit });
+      return rows.map((project) => ({
         id: project.id,
         title: project.title,
         subtitle: project.summary,
-        meta: yearRange(project.startDate, project.endDate, project.isCurrent),
+        meta:
+          formatPeriod(project) || yearRange(project.startDate, project.endDate, project.isCurrent),
         href: project.slug ? `/projects/${project.slug}` : null,
+        external: false,
       }));
     }
     case 'FEATURED_RESEARCH': {
@@ -89,8 +104,9 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         id: project.id,
         title: project.title,
         subtitle: project.summary,
-        meta: yearRange(project.startDate, project.endDate, project.isCurrent),
+        meta: formatPeriod(project) || null,
         href: project.slug ? `/research/${project.slug}` : null,
+        external: false,
       }));
     }
     case 'SELECTED_PUBLICATIONS': {
@@ -100,7 +116,10 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         title: publication.title,
         subtitle: publication.venue ?? publication.publisher,
         meta: publication.startDate?.slice(0, 4) ?? null,
-        href: publication.doi ? `https://doi.org/${publication.doi}` : publication.externalUrl,
+        href: publication.doi
+          ? `https://doi.org/${publication.doi}`
+          : (publication.externalUrl ?? null),
+        external: true,
       }));
     }
     case 'EXPERIENCE': {
@@ -109,8 +128,9 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         id: entry.id,
         title: entry.roleTitle,
         subtitle: entry.organization?.name ?? null,
-        meta: yearRange(entry.startDate, entry.endDate, entry.isCurrent),
+        meta: formatPeriod(entry) || null,
         href: null,
+        external: false,
       }));
     }
     case 'EDUCATION': {
@@ -119,8 +139,9 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         id: entry.id,
         title: entry.degreeName,
         subtitle: [entry.fieldOfStudy, entry.institution?.name].filter(Boolean).join(' · ') || null,
-        meta: yearRange(entry.startDate, entry.endDate, entry.isCurrent),
+        meta: formatPeriod(entry) || null,
         href: null,
+        external: false,
       }));
     }
     case 'SKILLS': {
@@ -131,6 +152,7 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         subtitle: skill.category?.name ?? null,
         meta: skill.proficiency.toLowerCase(),
         href: null,
+        external: false,
       }));
     }
     case 'ACHIEVEMENTS': {
@@ -141,6 +163,7 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         subtitle: achievement.description,
         meta: achievement.startDate?.slice(0, 4) ?? null,
         href: null,
+        external: false,
       }));
     }
     case 'ARTICLES': {
@@ -149,8 +172,9 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
         id: article.id,
         title: article.title,
         subtitle: article.excerpt,
-        meta: article.publishedAt?.slice(0, 10) ?? null,
-        href: article.slug ? `/blog/${article.slug}` : null,
+        meta: article.publishedAt ? formatDate(article.publishedAt) : null,
+        href: article.slug ? `/writing/${article.slug}` : null,
+        external: false,
       }));
     }
     default:
@@ -158,31 +182,23 @@ async function itemsFor(kind: string, limit: number): Promise<HomeSectionItem[]>
   }
 }
 
-/**
- * The homepage as configured (§21, §108). Sections render in stored order; a section whose kind
- * is switched off, hidden, or empty renders nothing rather than an empty shell.
- */
-export async function loadHomePage(): Promise<HomePageContent | null> {
+async function sectionsFor(page: PublicPage): Promise<SectionView[]> {
   const db = getDefaultPool();
-  const page = await getPublicPageByKind(db, 'HOME');
-  if (!page) return null;
-
   const switches = await getSectionSettings(db);
   const enabled = new Map(switches.map((setting) => [setting.section, setting.isEnabled]));
 
-  const sections: HomeSectionView[] = [];
+  const sections: SectionView[] = [];
 
   for (const section of page.sections) {
     const switchKey = SWITCH_FOR_KIND[section.kind] ?? null;
     if (switchKey && enabled.get(switchKey) === false) continue;
 
-    const limit = section.limitCount ?? DEFAULT_LIMIT;
-    const items = await itemsFor(section.kind, limit);
-    const isTextSection = ['HERO', 'INTRODUCTION', 'BIOGRAPHY', 'CUSTOM', 'CONTACT_CTA'].includes(
-      section.kind,
-    );
+    const items = await itemsFor(section.kind, section.limitCount ?? DEFAULT_LIMIT);
+    const isTextSection = TEXT_SECTION_KINDS.includes(section.kind);
 
+    // A section with nothing to say renders nothing rather than an empty shell (§79).
     if (items.length === 0 && isTextSection && !section.bodyMd) continue;
+    if (items.length === 0 && !isTextSection && !section.bodyMd) continue;
 
     sections.push({
       id: section.id,
@@ -195,5 +211,19 @@ export async function loadHomePage(): Promise<HomePageContent | null> {
     });
   }
 
-  return { page, sections };
+  return sections;
 }
+
+export const loadPageByKind = cache(
+  async (kind: 'HOME' | 'ABOUT'): Promise<ManagedPageContent | null> => {
+    const page = await getPublicPageByKind(getDefaultPool(), kind);
+    if (!page) return null;
+    return { page, sections: await sectionsFor(page) };
+  },
+);
+
+export const loadPageBySlug = cache(async (slug: string): Promise<ManagedPageContent | null> => {
+  const page = await getPublicPageBySlug(getDefaultPool(), slug);
+  if (!page) return null;
+  return { page, sections: await sectionsFor(page) };
+});

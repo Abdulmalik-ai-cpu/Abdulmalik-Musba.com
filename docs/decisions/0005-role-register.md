@@ -4,7 +4,7 @@ Status: accepted. Sections: §7, §19, §27.
 
 ## Context
 
-ADR 0004 decided that a role held by the owner *is* the `experience` row, and that a separate
+ADR 0004 decided that a role held by the owner _is_ the `experience` row, and that a separate
 register would store the same fact twice. The owner asked for the register before Group C, which
 is the point where experience records first get written — the cheapest moment to change the
 shape, and the moment the two conditions named in 0004 came up: one title shared by several

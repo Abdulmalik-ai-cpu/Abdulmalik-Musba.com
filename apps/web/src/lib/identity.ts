@@ -1,11 +1,10 @@
 import 'server-only';
 
-import { getServerEnv } from '@portfolio/config';
 import { getCanonicalIdentity, getDefaultPool } from '@portfolio/database';
 import type { MediaReference } from '@portfolio/domain';
-import { buildPublicStorageUrl } from '@portfolio/utilities';
 import { cache } from 'react';
 import { classifyIdentityError, type IdentityLoadResult } from '@/lib/identity-result';
+import { publicMediaUrl } from '@/lib/media';
 
 /**
  * Loads the canonical identity once per request. Every surface reads identity through this
@@ -24,16 +23,9 @@ export const loadIdentity = cache(async (): Promise<IdentityLoadResult> => {
 });
 
 /**
- * Resolves stored media through the storage seam (§60). Returns null when the storage provider
- * is not configured, so the UI never renders a broken image.
+ * Public media is addressed by asset id only (§16, §37, §52). The storage bucket and path stay on
+ * the server, so a page cannot leak a private directory and a renamed object cannot break a link.
  */
-export function resolvePublicMediaUrl(media: MediaReference): string | null {
-  const supabaseUrl = getServerEnv().NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) return null;
-
-  return buildPublicStorageUrl(
-    `${supabaseUrl.replace(/\/+$/, '')}/storage/v1`,
-    media.bucket,
-    media.path,
-  );
+export function resolvePublicMediaUrl(media: MediaReference): string {
+  return publicMediaUrl(media.id);
 }
