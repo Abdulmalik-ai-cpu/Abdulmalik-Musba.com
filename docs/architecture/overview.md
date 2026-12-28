@@ -55,7 +55,7 @@ test can supply a pool without the query code depending on `pg`.
 
 ### Time-aware content (§7)
 
-`education`, `experience`, `research_project`, `project`, `publication`, `skill`,
+`education`, `experience`, `role`, `research_project`, `project`, `publication`, `skill`,
 `achievement`, `article`, `timeline_entry`. Every table carries:
 
 `start_date`, `end_date`, `is_current`, `status`, `display_order`, `visibility`,
@@ -69,16 +69,19 @@ of the three checks rather than three: there is no status/`is_current` agreement
 
 ### Role (§7)
 
-Role is not a separate register. The role held is the `experience` row — organization,
-`role_title`, dates, status, visibility, evidence — and a `role` table would store the same fact
-twice. The reasoning and the two conditions that would change it are in
-[ADR 0004](../decisions/0004-content-model.md).
+`role` is the position — title, optional home organization, description and the full §7 field
+set. `experience` is the contract that filled it: employer, employment type, what was done. A
+position can outlive one contract, so several stints may link the same role; a stint either links
+a role or writes its own `role_title`, never both, and the database enforces that with a check.
+The display title is therefore `coalesce(role.title, experience.role_title)`. Roles carry their
+own media and external links through the same guarded tables. See
+[ADR 0005](../decisions/0005-role-register.md).
 
 ### Relationships (§19)
 
 Explicit join tables with foreign keys: `project_research`, `project_publication`,
 `experience_project`, `project_skill`, `publication_research`, `achievement_project`,
-`research_project_area`. `media_link` and `external_link` are polymorphic-with-guard: a check
+`research_project_area`. A stint points at the position it filled through `experience.role_id`. `media_link` and `external_link` are polymorphic-with-guard: a check
 constraint guarantees each row belongs to exactly one owner record.
 
 ### Media and documents (§15, §16, §37)

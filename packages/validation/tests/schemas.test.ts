@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   articleInputSchema,
   educationInputSchema,
+  experienceInputSchema,
   externalLinkInputSchema,
   mediaAssetInputSchema,
   personInputSchema,
   publicationInputSchema,
+  roleInputSchema,
   timeAwareShape,
   visibilitySchema,
 } from '../src';
@@ -50,6 +52,66 @@ describe('personInputSchema', () => {
     expect(
       personInputSchema.safeParse({ fullName: 'Test Owner', contactEmail: 'nope' }).success,
     ).toBe(false);
+  });
+});
+
+describe('roleInputSchema', () => {
+  const base = { title: 'Lecturer' };
+
+  it('accepts a role with the record lifecycle defaults', () => {
+    const parsed = roleInputSchema.parse({ ...base, ...timeAwareBase });
+    expect(parsed.organizationId).toBeNull();
+    expect(parsed.isCurrent).toBe(true);
+  });
+
+  it('requires a start date and a title', () => {
+    expect(roleInputSchema.safeParse({ title: 'Lecturer' }).success).toBe(false);
+    expect(
+      roleInputSchema.safeParse({ title: '  ', startDate: '2021-01-01', isCurrent: true, status: 'ONGOING' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('rejects a role whose end date precedes its start', () => {
+    const result = roleInputSchema.safeParse({
+      ...base,
+      startDate: '2023-01-01',
+      endDate: '2020-01-01',
+      isCurrent: false,
+      status: 'COMPLETED',
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('experienceInputSchema', () => {
+  const base = {
+    organizationId: '00000000-0000-4000-8000-000000000001',
+    ...timeAwareBase,
+  };
+
+  it('accepts a free-text title when no role is registered', () => {
+    expect(experienceInputSchema.safeParse({ ...base, roleTitle: 'Engineer' }).success).toBe(true);
+  });
+
+  it('accepts a registered role without its own title', () => {
+    expect(
+      experienceInputSchema.safeParse({
+        ...base,
+        roleId: '00000000-0000-4000-8000-000000000002',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a stint that has both or neither title source', () => {
+    expect(
+      experienceInputSchema.safeParse({
+        ...base,
+        roleTitle: 'Engineer',
+        roleId: '00000000-0000-4000-8000-000000000002',
+      }).success,
+    ).toBe(false);
+    expect(experienceInputSchema.safeParse(base).success).toBe(false);
   });
 });
 

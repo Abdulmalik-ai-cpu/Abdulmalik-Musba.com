@@ -26,6 +26,7 @@ const TIME_AWARE_TABLES = [
   'education',
   'experience',
   'research_project',
+  'role',
   'project',
   'publication',
   'skill',

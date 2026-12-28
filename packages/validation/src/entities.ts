@@ -127,10 +127,26 @@ export const educationInputSchema = withTimePeriodRules(
   { requireStartDate: true },
 );
 
+/**
+ * A role is the position, independent of the contract that filled it: it can outlive one stint
+ * and be shared by several. The §7 field set applies in full (§7, §19).
+ */
+export const roleInputSchema = withTimePeriodRules(
+  z.object({
+    title: nonEmptyTextSchema(300),
+    organizationId: z.uuid().nullable().default(null),
+    description: optionalTextSchema(10_000),
+    ...ongoingFields,
+  }),
+  { requireStartDate: true },
+);
+
+/** A stint names its own title or links a registered role; never both, never neither. */
 export const experienceInputSchema = withTimePeriodRules(
   z.object({
     organizationId: z.uuid(),
-    roleTitle: nonEmptyTextSchema(300),
+    roleId: z.uuid().nullable().default(null),
+    roleTitle: optionalTextSchema(300),
     employmentType: z.enum(employmentTypeValues).default('OTHER'),
     locationText: optionalTextSchema(200),
     description: optionalTextSchema(10_000),
@@ -138,7 +154,15 @@ export const experienceInputSchema = withTimePeriodRules(
     ...ongoingFields,
   }),
   { requireStartDate: true },
-);
+).superRefine((value, ctx) => {
+  if ((value.roleId === null) === (value.roleTitle === null)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['roleTitle'],
+      message: 'Link a registered role or write the title, not both',
+    });
+  }
+});
 
 export const researchProjectInputSchema = withTimePeriodRules(
   z.object({

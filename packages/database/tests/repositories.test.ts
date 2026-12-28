@@ -9,6 +9,7 @@ import {
   listPublicProjects,
   listPublicPublications,
   listPublicResearchProjects,
+  listPublicRoles,
   listPublicSkills,
   listPublicTimeline,
   listPublishedArticles,
@@ -188,6 +189,54 @@ describe('public content repositories (§17, §52)', () => {
     const experience = await listPublicExperience(pool);
 
     expect(experience.map((entry) => entry.roleTitle)).toEqual(['Public role']);
+  });
+
+  it('lists public roles with their home organization and hides the rest', async () => {
+    const employerId = await insertRow(
+      pool,
+      'organization',
+      fixtures.organization({ kind: 'EMPLOYER', name: 'Public Employer' }),
+    );
+
+    await insertRow(
+      pool,
+      'role',
+      fixtures.role({ title: 'Public role', organization_id: employerId, display_order: 2 }),
+    );
+    await insertRow(pool, 'role', fixtures.role({ title: 'First role', display_order: 1 }));
+    await insertRow(pool, 'role', fixtures.role({ title: 'Private role', visibility: 'PRIVATE' }));
+
+    const roles = await listPublicRoles(pool);
+
+    expect(roles.map((entry) => entry.title)).toEqual(['First role', 'Public role']);
+    expect(roles[1]?.organization?.name).toBe('Public Employer');
+    expect(roles[0]?.organization).toBeNull();
+  });
+
+  it('shows the registered role title on the stint that fills it', async () => {
+    const employerId = await insertRow(
+      pool,
+      'organization',
+      fixtures.organization({ kind: 'EMPLOYER' }),
+    );
+    const roleId = await insertRow(pool, 'role', fixtures.role({ title: 'Registered title' }));
+
+    await insertRow(
+      pool,
+      'experience',
+      fixtures.experience(employerId, { role_title: null, role_id: roleId, display_order: 10 }),
+    );
+    await insertRow(
+      pool,
+      'experience',
+      fixtures.experience(employerId, { role_title: 'Free text title', display_order: 0 }),
+    );
+
+    const stints = await listPublicExperience(pool);
+
+    expect(stints.map((entry) => entry.roleTitle)).toEqual(['Free text title', 'Registered title']);
+    expect(stints[1]?.role).toEqual({ id: roleId, title: 'Registered title' });
+    expect(stints[0]?.role).toBeNull();
   });
 
   it('resolves project technologies through public skills only', async () => {

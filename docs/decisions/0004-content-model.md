@@ -33,7 +33,7 @@ lifecycle (`DRAFT` … `ARCHIVED`), not the record lifecycle, so there is no sta
 agreement to enforce; `article` has `article_period_valid` and `article_current_open` only, plus
 the rule that a scheduled or published article must have a publish moment.
 
-### Role is the experience row, not a register
+### Role is the experience row, not a register — superseded by [0005](./0005-role-register.md)
 
 §7 lists Role among the time-aware entities; §27 allows domain judgment. A role held by the owner
 is `experience`: organization, `role_title`, dates, status, visibility, evidence. A separate
