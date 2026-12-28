@@ -4,9 +4,9 @@
 
 Personal portfolio platform, built incrementally from prompt documents in the repository root
 (`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
-and authentication) and C (Super Admin Portal and CMS) are implemented; later groups add the
-public design system, search, integrations and operations. Do not implement later-group scope
-unless asked.
+and authentication), C (Super Admin Portal and CMS) and D (public website) are implemented; later
+groups add search and SEO, integrations and operations. Do not implement later-group scope unless
+asked.
 
 ## Commands
 
@@ -72,6 +72,25 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - Page sections delete outright; the other entities soft-delete and are recoverable. Pages have
   no audience column, so a missing `visibility` means public.
 
+## The public website (Group D)
+
+- Routes live in `apps/web/src/app/(public)`. One loader per page type: `public-page.ts`
+  (listings and hero data), `public-content.ts` (detail pages), `public-site.ts` (navigation,
+  settings, sections), `identity.ts` (canonical person). Server components call repositories
+  directly — there is no public JSON API besides `/api/health`.
+- Loaders return `ready | unavailable | not-configured`; pages render an empty state or the
+  unavailable panel instead of throwing, and no placeholder rows exist (§130).
+- Markdown comes from `apps/web/src/lib/markdown.ts`. It escapes first, then emits a small subset;
+  biographies are markdown too, so render them through `Prose`, never as a bare string.
+- `PageHeader` owns the page h1 and intro; `public.css` composes the §24 palette from the tokens
+  in `globals.css`. No raw hex values in components.
+- Dates are formatted with `formatPeriod`, `formatMonthYear` and `formatDate` from
+  `@portfolio/utilities` (UTC-pinned). Never print a raw `YYYY-MM-DD` to a reader.
+- Copy that repeats across pages lives in `apps/web/src/lib/public-copy.ts`; page intros come from
+  `publicCopy.sectionIntro`.
+- Section visibility comes from `section_setting` through `loadNavigation`; disabling a section
+  removes it from the menus and its route answers 404.
+
 ## Deployment (Vercel)
 
 - The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
@@ -91,7 +110,7 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   `packages/database/tests/schema.test.ts` compares them.
 - A stint (`experience`) either writes its own `role_title` or links a `role` row; the database
   enforces exactly one, so the display title never has two sources (`coalesce(role.title,
-  experience.role_title)`).
+experience.role_title)`).
 - Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null` and the publishing
   gate: `publish_state = 'PUBLISHED'` or a `SCHEDULED` row whose `scheduled_for` has passed.
 - Never commit owner content or fixtures: the site must show honest empty states until real
@@ -117,3 +136,5 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   `process.cwd()`/`MIGRATIONS_DIR`; it must stay out of bundled browser code paths.
 - Tests truncate shared tables, so test files run sequentially (`fileParallelism: false`).
 - Join tables have composite keys and no `id`; the test insert helper returns `''` for them.
+- `next start` serves the build it was launched with. After `npm run build`, restart the server —
+  a stale `next-server` keeps old chunks and answers 404 for routes added since it started.

@@ -5,12 +5,12 @@ Status: implemented in `packages/security`, `database/migrations/0008_security.s
 
 ## Trust boundaries
 
-| Boundary | Rule |
-| --- | --- |
-| Browser → site | Every state-changing admin request must carry an `Origin` matching the served host. A missing or foreign `Origin` is rejected (403 `csrf_rejected`). |
-| Site → database | Only server code holds `DATABASE_URL`. No repository is imported by a client component. |
-| Session → request | A cookie holds an opaque 256-bit token. The database stores its SHA-256 hash only. |
-| Secrets → logs | Emails and IP addresses are hashed with `ADMIN_IDENTIFIER_SALT` before they are written; audit metadata is redacted recursively. |
+| Boundary          | Rule                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser → site    | Every state-changing admin request must carry an `Origin` matching the served host. A missing or foreign `Origin` is rejected (403 `csrf_rejected`). |
+| Site → database   | Only server code holds `DATABASE_URL`. No repository is imported by a client component.                                                              |
+| Session → request | A cookie holds an opaque 256-bit token. The database stores its SHA-256 hash only.                                                                   |
+| Secrets → logs    | Emails and IP addresses are hashed with `ADMIN_IDENTIFIER_SALT` before they are written; audit metadata is redacted recursively.                     |
 
 ## The single account
 
@@ -99,15 +99,15 @@ anonymous entry point.
 
 Permissions are explicit:
 
-| Permission | Grants |
-| --- | --- |
-| `admin.access` | Read the portal and its own session |
+| Permission        | Grants                                                     |
+| ----------------- | ---------------------------------------------------------- |
+| `admin.access`    | Read the portal and its own session                        |
 | `security.manage` | Change password, manage the second factor, revoke sessions |
-| `content.read` | Read drafts and private records |
-| `content.write` | Create and edit content (Group C) |
-| `media.upload` | Submit files to the upload intake |
-| `audit.read` | Read the audit trail |
-| `settings.write` | Site settings (Group D) |
+| `content.read`    | Read drafts and private records                            |
+| `content.write`   | Create and edit content (Group C)                          |
+| `media.upload`    | Submit files to the upload intake                          |
+| `audit.read`      | Read the audit trail                                       |
+| `settings.write`  | Site settings (Group D)                                    |
 
 `SUPER_ADMIN` holds all of them today; the check runs on every admin API call, so narrowing the
 role later is a one-line change.
@@ -152,15 +152,15 @@ role later is a one-line change.
 
 ## Configuration
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | Session, audit and throttle storage |
-| `AUTH_ENCRYPTION_KEY` | for MFA | 32-byte key, base64 or hex (`openssl rand -base64 32`) |
-| `ADMIN_IDENTIFIER_SALT` | recommended | Keyed hashing of emails and IPs |
-| `ADMIN_SESSION_ABSOLUTE_MINUTES` | no (720) | Absolute session lifetime |
-| `ADMIN_SESSION_IDLE_MINUTES` | no (30) | Idle session lifetime |
-| `ADMIN_AREA_ENABLED` | no (false) | Whether `/admin` is reachable at all |
-| `NEXT_PUBLIC_SITE_URL` | recommended | Allowed origin and cookie `Secure` decision |
+| Variable                         | Required    | Purpose                                                |
+| -------------------------------- | ----------- | ------------------------------------------------------ |
+| `DATABASE_URL`                   | yes         | Session, audit and throttle storage                    |
+| `AUTH_ENCRYPTION_KEY`            | for MFA     | 32-byte key, base64 or hex (`openssl rand -base64 32`) |
+| `ADMIN_IDENTIFIER_SALT`          | recommended | Keyed hashing of emails and IPs                        |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES` | no (720)    | Absolute session lifetime                              |
+| `ADMIN_SESSION_IDLE_MINUTES`     | no (30)     | Idle session lifetime                                  |
+| `ADMIN_AREA_ENABLED`             | no (false)  | Whether `/admin` is reachable at all                   |
+| `NEXT_PUBLIC_SITE_URL`           | recommended | Allowed origin and cookie `Secure` decision            |
 
 ## Operational commands
 

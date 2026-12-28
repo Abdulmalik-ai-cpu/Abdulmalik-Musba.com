@@ -17,6 +17,9 @@
   --color-background: #f6f8fc;
   --color-border: #dde3ee;
   --color-focus: #035df7;
+  --color-accent: #780afa;
+  --color-accent-soft: #f3e9ff;
+  --color-scrim: #f9fafd;
 
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -536,7 +539,7 @@ a:hover {
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: flex-end;
   gap: var(--space-s);
   margin-block: var(--space-m);
 }

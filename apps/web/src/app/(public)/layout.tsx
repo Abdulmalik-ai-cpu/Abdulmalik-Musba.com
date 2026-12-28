@@ -1,11 +1,41 @@
-import { loadPublicShell } from '@/lib/public-site';
-import Link from 'next/link';
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
+import { SiteFooter } from '@/components/public/site-footer';
+import { SiteHeader } from '@/components/public/site-header';
+import { publicMediaUrl } from '@/lib/media';
+import { publicCopy } from '@/lib/public-copy';
+import { loadPublicShell } from '@/lib/public-site';
+import './public.css';
 
+/**
+ * Public pages are rendered per request: content, menus and the maintenance switch live in the
+ * database, and a stale page is a bigger failure than the cost of one query per view (§20).
+ */
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const shell = await loadPublicShell();
+  const icons = shell.faviconMediaId ? { icon: publicMediaUrl(shell.faviconMediaId) } : undefined;
+  const share = shell.shareMediaId ? publicMediaUrl(shell.shareMediaId) : undefined;
+
+  return {
+    description: shell.description ?? shell.tagline ?? undefined,
+    icons,
+    robots: { index: shell.robotsPolicy === 'INDEX', follow: shell.robotsPolicy === 'INDEX' },
+    openGraph: {
+      siteName: shell.siteName,
+      title: shell.siteName,
+      description: shell.description ?? shell.tagline ?? undefined,
+      images: share ? [{ url: share }] : undefined,
+    },
+  };
+}
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const shell = await loadPublicShell();
+  const requestHeaders = await headers();
+  const currentPath = requestHeaders.get('x-pathname');
   const year = new Date().getUTCFullYear();
 
   // The accent colour is a stored setting; it overrides the palette token without inventing one.
@@ -14,84 +44,42 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     : undefined;
 
   return (
-    <div className="page" style={themeStyle}>
+    <div className="site" style={themeStyle}>
       <a className="skip-link" href="#main">
-        Skip to content
+        {publicCopy.skipToContent}
       </a>
 
-      <header className="page__header">
-        <div className="page__inner">
-          <Link className="site-name" href="/">
-            {shell.siteName}
-          </Link>
-          {shell.tagline ? <p className="small muted">{shell.tagline}</p> : null}
+      <SiteHeader
+        siteName={shell.siteName}
+        tagline={shell.tagline}
+        logoUrl={shell.logoMediaId ? publicMediaUrl(shell.logoMediaId) : null}
+        navigation={shell.navigation}
+        currentPath={currentPath}
+      />
 
-          {shell.navigation.length > 0 ? (
-            <nav aria-label="Primary">
-              <ul className="link-list" style={{ margin: 0 }}>
-                {shell.navigation.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={item.destination}
-                      target={item.opensInNewTab ? '_blank' : undefined}
-                      rel={item.isExternal ? 'noopener noreferrer' : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
-      </header>
-
-      <main id="main" className="page__inner">
+      <main id="main" className="container site-main" tabIndex={-1}>
         {shell.maintenance.enabled ? (
-          <section className="empty-state" aria-labelledby="maintenance">
-            <h1 id="maintenance">Be right back</h1>
-            <p className="muted">{shell.maintenance.message ?? 'The site is being updated.'}</p>
-          </section>
+          <div className="empty-state" role="status">
+            <h1>{publicCopy.errors.maintenanceHeading}</h1>
+            <p className="muted">
+              {shell.maintenance.message ?? publicCopy.errors.maintenanceBody}
+            </p>
+          </div>
         ) : (
           children
         )}
       </main>
 
-      <footer className="page__footer">
-        <div className="page__inner small muted">
-          {[
-            { label: 'Quick links', items: shell.footer.quick },
-            { label: 'Legal', items: shell.footer.legal },
-            { label: 'Contact', items: shell.footer.contact },
-            { label: 'Elsewhere', items: shell.footer.social },
-          ]
-            .filter((group) => group.items.length > 0)
-            .map((group) => (
-              <nav
-                key={group.label}
-                aria-label={group.label}
-                style={{ marginBottom: 'var(--space-xs)' }}
-              >
-                <ul className="link-list" style={{ margin: 0 }}>
-                  {group.items.map((item) => (
-                    <li key={item.id}>
-                      <a
-                        href={item.destination}
-                        target={item.opensInNewTab ? '_blank' : undefined}
-                        rel={item.isExternal ? 'me noopener noreferrer' : undefined}
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-
-          <span>{shell.footer.copyrightText ?? `© ${year} ${shell.siteName}`}</span>
-          {shell.footer.note ? <p>{shell.footer.note}</p> : null}
-        </div>
-      </footer>
+      <SiteFooter
+        groups={{
+          quick: shell.footer.quick,
+          legal: shell.footer.legal,
+          contact: shell.footer.contact,
+          social: shell.footer.social,
+        }}
+        copyrightText={shell.footer.copyrightText ?? `© ${year} ${shell.siteName}`}
+        note={shell.footer.note}
+      />
     </div>
   );
 }

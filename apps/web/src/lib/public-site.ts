@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { getServerEnv } from '@portfolio/config';
 import {
   getDefaultPool,
@@ -6,12 +8,20 @@ import {
   type PublicNavigation,
   type SiteSetting,
 } from '@portfolio/database';
+import type { SiteSection } from '@portfolio/domain';
+import { cache } from 'react';
+import { isSectionEnabled, loadSectionSwitches } from '@/lib/public-content';
+import { filterEnabledNavigation } from '@/lib/public-nav';
 
 export interface PublicShell {
   /** False when there is no database, or it cannot be read: the site then falls back to defaults. */
   connected: boolean;
   siteName: string;
   tagline: string | null;
+  description: string | null;
+  logoMediaId: string | null;
+  faviconMediaId: string | null;
+  shareMediaId: string | null;
   navigation: PublicNavigation['primary'];
   footer: {
     quick: PublicNavigation['footerQuick'];
@@ -35,53 +45,62 @@ const EMPTY_MENUS: PublicNavigation = {
   footerSocial: [],
 };
 
-/**
- * The header and footer are configuration (§109, §110). When the database is not reachable the
- * site still renders, with the environment's site name and no invented links.
- */
-export async function loadPublicShell(): Promise<PublicShell> {
-  const env = getServerEnv();
-
+const loadNavigation = cache(async (): Promise<PublicNavigation> => {
   try {
-    const db = getDefaultPool();
-    const [navigation, settings] = await Promise.all([getPublicNavigation(db), getSiteSetting(db)]);
-
-    return {
-      connected: true,
-      siteName: settings.siteName ?? env.SITE_NAME,
-      tagline: settings.tagline,
-      navigation: navigation.primary,
-      footer: {
-        quick: navigation.footerQuick,
-        legal: navigation.footerLegal,
-        contact: navigation.footerContact,
-        social: navigation.footerSocial,
-        copyrightText: settings.copyrightText,
-        note: settings.footerNote,
-        contactEmail: settings.contactEmail,
-      },
-      maintenance: { enabled: settings.maintenanceMode, message: settings.maintenanceMessage },
-      themeAccent: settings.themeAccent,
-      robotsPolicy: settings.robotsPolicy,
-    };
+    return await getPublicNavigation(getDefaultPool());
   } catch {
-    return {
-      connected: false,
-      siteName: env.SITE_NAME,
-      tagline: null,
-      navigation: EMPTY_MENUS.primary,
-      footer: {
-        quick: [],
-        legal: [],
-        contact: [],
-        social: [],
-        copyrightText: null,
-        note: null,
-        contactEmail: null,
-      },
-      maintenance: { enabled: false, message: null },
-      themeAccent: null,
-      robotsPolicy: 'INDEX',
-    };
+    return EMPTY_MENUS;
   }
-}
+});
+
+const loadSettings = cache(async (): Promise<SiteSetting | null> => {
+  try {
+    return await getSiteSetting(getDefaultPool());
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * The header, footer and site identity are configuration (§20, §22, §109, §110). Menu entries
+ * that point at a switched-off section are removed here, once, so no page can link to a section
+ * that is not published (§107).
+ *
+ * Navigation and settings load independently: a missing settings row must not hide real menus.
+ */
+export const loadPublicShell = cache(async (): Promise<PublicShell> => {
+  const env = getServerEnv();
+  const [navigation, settings, switches] = await Promise.all([
+    loadNavigation(),
+    loadSettings(),
+    loadSectionSwitches(),
+  ]);
+
+  const enabled = (section: SiteSection) => isSectionEnabled(switches, section);
+
+  return {
+    connected: settings !== null,
+    siteName: settings?.siteName ?? env.SITE_NAME,
+    tagline: settings?.tagline ?? null,
+    description: settings?.description ?? null,
+    logoMediaId: settings?.logoMediaId ?? null,
+    faviconMediaId: settings?.faviconMediaId ?? null,
+    shareMediaId: settings?.shareMediaId ?? null,
+    navigation: filterEnabledNavigation(navigation.primary, enabled),
+    footer: {
+      quick: filterEnabledNavigation(navigation.footerQuick, enabled),
+      legal: filterEnabledNavigation(navigation.footerLegal, enabled),
+      contact: filterEnabledNavigation(navigation.footerContact, enabled),
+      social: filterEnabledNavigation(navigation.footerSocial, enabled),
+      copyrightText: settings?.copyrightText ?? null,
+      note: settings?.footerNote ?? null,
+      contactEmail: settings?.contactEmail ?? null,
+    },
+    maintenance: {
+      enabled: settings?.maintenanceMode ?? false,
+      message: settings?.maintenanceMessage ?? null,
+    },
+    themeAccent: settings?.themeAccent ?? null,
+    robotsPolicy: settings?.robotsPolicy ?? 'INDEX',
+  };
+});

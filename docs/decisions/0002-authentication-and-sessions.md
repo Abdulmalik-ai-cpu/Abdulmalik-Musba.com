@@ -57,7 +57,7 @@ Alternatives rejected: storing the seed in clear (a leaked backup becomes a logi
 
 Every attempt is recorded with a hashed email and a hashed IP. Five failures in fifteen minutes
 from either dimension answer 429 with `Retry-After`; ten consecutive account failures lock the
-account for fifteen minutes. The per-IP dimension also protects a *different* email from being
+account for fifteen minutes. The per-IP dimension also protects a _different_ email from being
 guessed at from one address.
 
 ### Recovery that is out-of-band by design

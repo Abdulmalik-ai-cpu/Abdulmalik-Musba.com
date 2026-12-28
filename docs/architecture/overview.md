@@ -129,6 +129,27 @@ Every admin page validates the session in a server component layout, and every a
 calls one guard that checks the session and the permission. The details — threat boundaries,
 lifetimes, throttling, recovery, hardening — are in [security.md](./security.md).
 
+## Public website (Group D)
+
+`apps/web/src/app/(public)` holds every public route: `/`, `/about`, `/education`, `/experience`,
+`/research`, `/projects`, `/publications`, `/skills`, `/achievements`, `/writing` and its article
+pages, `/timeline`, `/contact` and the managed `pages/[slug]` route. Each page is a server
+component that calls one loader in `apps/web/src/lib` — `public-page.ts` for listings,
+`public-content.ts` for detail pages, `public-site.ts` for navigation and settings, `identity.ts`
+for the canonical identity — and renders it with the components in `apps/web/src/components/public`.
+
+Three rules keep the layer honest:
+
+- **Published content only.** Repositories filter `visibility`, `deleted_at` and the publishing
+  gate; a section switched off in the CMS serves 404 from its route (§20, §109).
+- **Empty over invented.** Loaders return `ready`, `unavailable` or `not-configured`, and the page
+  renders an empty state or the unavailable panel. No placeholder rows (§130).
+- **One h1, escaped markup, tokens only.** `PageHeader` owns the h1, `markdown.ts` escapes before
+  it emits tags, and `public.css` composes the §24 palette from `globals.css`.
+
+`apps/web/tests/public-*.test.ts` cover the presenters, markdown renderer, timeline merge,
+navigation fallback and the route guards; `public-components.test.tsx` renders the components.
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.
@@ -156,11 +177,10 @@ lifetimes, throttling, recovery, hardening — are in [security.md](./security.m
 ## Deliberate omissions
 
 Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
-Group B added them; Group C added the portal and the CMS. Still missing by design: the public
-design system and article pages, search, sitemaps, contact delivery, analytics and integrations —
-Groups D to F. The public site renders the managed homepage and navigation; other public pages
-arrive with Group D. Media storage still runs on the local filesystem adapter until the Supabase
-project exists.
+Group B added them; Group C added the portal and the CMS; Group D added the public design system
+and the content pages. Still missing by design: search, sitemaps and structured SEO records
+(Group E), contact delivery and integrations (Group F), and the operations work. Media storage
+still runs on the local filesystem adapter until the Supabase project exists.
 
 The decisions behind the shape above are recorded one file per decision in
 [`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,

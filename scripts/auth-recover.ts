@@ -12,7 +12,9 @@ try {
     console.error(`No administrator account exists for ${email}.`);
     process.exitCode = 1;
   } else {
-    console.log(`Recovery token for ${issued.email}, valid until ${issued.expiresAt.toISOString()}:`);
+    console.log(
+      `Recovery token for ${issued.email}, valid until ${issued.expiresAt.toISOString()}:`,
+    );
     console.log('');
     console.log(`  ${issued.token}`);
     console.log('');
