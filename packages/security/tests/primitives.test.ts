@@ -31,7 +31,10 @@ describe('password storage', () => {
 
   it('never verifies against a malformed or empty hash', async () => {
     for (const stored of ['', 'plain-text', 'scrypt$1$2$3', 'bcrypt$16384$8$1$aa$bb']) {
-      expect(await verifyPassword('anything', stored)).toEqual({ valid: false, needsRehash: false });
+      expect(await verifyPassword('anything', stored)).toEqual({
+        valid: false,
+        needsRehash: false,
+      });
     }
   });
 
@@ -52,7 +55,9 @@ describe('password storage', () => {
     expect(checkPasswordPolicy('short')).not.toHaveLength(0);
     expect(checkPasswordPolicy('password123')).toContain('This password is too common.');
     expect(checkPasswordPolicy('aaaaaaaaaaaa')).not.toHaveLength(0);
-    expect(checkPasswordPolicy('owner-name-2026!', { email: 'owner-name@example.com' })).not.toHaveLength(0);
+    expect(
+      checkPasswordPolicy('owner-name-2026!', { email: 'owner-name@example.com' }),
+    ).not.toHaveLength(0);
     expect(checkPasswordPolicy('a-long-and-uncommon-passphrase')).toEqual([]);
     expect(() => assertPasswordPolicy('tiny')).toThrow(/at least/i);
   });
@@ -69,8 +74,12 @@ describe('opaque tokens', () => {
   });
 
   it('hashes identifiers case-insensitively under a salt', () => {
-    expect(hashIdentifier(' Owner@Example.com ', 's')).toBe(hashIdentifier('owner@example.com', 's'));
-    expect(hashIdentifier('owner@example.com', 's')).not.toBe(hashIdentifier('owner@example.com', 't'));
+    expect(hashIdentifier(' Owner@Example.com ', 's')).toBe(
+      hashIdentifier('owner@example.com', 's'),
+    );
+    expect(hashIdentifier('owner@example.com', 's')).not.toBe(
+      hashIdentifier('owner@example.com', 't'),
+    );
     expect(hashIdentifier('203.0.113.5', 's')).not.toContain('203.0.113.5');
   });
 });
@@ -93,7 +102,9 @@ describe('secret envelope', () => {
     expect(decodeEncryptionKey(encodeEncryptionKey(key))).toHaveLength(32);
     expect(decodeEncryptionKey(key.toString('hex'))).toHaveLength(32);
     expect(() => decodeEncryptionKey(undefined)).toThrow(/not configured/);
-    expect(() => decodeEncryptionKey(Buffer.alloc(16).toString('base64'))).toThrow(/not configured/);
+    expect(() => decodeEncryptionKey(Buffer.alloc(16).toString('base64'))).toThrow(
+      /not configured/,
+    );
   });
 });
 
@@ -136,9 +147,9 @@ describe('origin checks', () => {
       false,
     );
     expect(isSameOriginRequest({ origin: 'not-a-url', host: 'portfolio.example' })).toBe(false);
-    expect(() => assertSameOrigin({ origin: 'https://evil.example', host: 'portfolio.example' })).toThrow(
-      /origin/i,
-    );
+    expect(() =>
+      assertSameOrigin({ origin: 'https://evil.example', host: 'portfolio.example' }),
+    ).toThrow(/origin/i);
   });
 });
 
@@ -170,7 +181,10 @@ describe('TOTP', () => {
   it('accepts a code inside the drift window and reports the counter', () => {
     const at = 1_700_000_000;
     const code = totpCodeForCounter(secret, Math.floor(at / 30));
-    expect(verifyTotpCode(secret, code, { at })).toEqual({ valid: true, counter: Math.floor(at / 30) });
+    expect(verifyTotpCode(secret, code, { at })).toEqual({
+      valid: true,
+      counter: Math.floor(at / 30),
+    });
     expect(verifyTotpCode(secret, code, { at: at + 30 })).toEqual({
       valid: true,
       counter: Math.floor(at / 30),

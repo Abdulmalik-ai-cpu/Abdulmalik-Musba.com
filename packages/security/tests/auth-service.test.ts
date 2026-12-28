@@ -98,7 +98,10 @@ describe('password login', () => {
 
   it('rate limits after five failures and refuses before touching the password', async () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      await auth.loginWithPassword(options(), { email: EMAIL, password: 'wrong-but-long-passphrase' });
+      await auth.loginWithPassword(options(), {
+        email: EMAIL,
+        password: 'wrong-but-long-passphrase',
+      });
     }
 
     const blocked = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
@@ -109,7 +112,10 @@ describe('password login', () => {
   it('locks the account after repeated failures across windows', async () => {
     for (let window = 0; window < 2; window += 1) {
       for (let attempt = 0; attempt < 5; attempt += 1) {
-        await auth.loginWithPassword(options(), { email: EMAIL, password: 'wrong-but-long-passphrase' });
+        await auth.loginWithPassword(options(), {
+          email: EMAIL,
+          password: 'wrong-but-long-passphrase',
+        });
       }
       if (window === 0) advance(16);
     }
@@ -188,7 +194,10 @@ describe('second factor', () => {
     if (start.status !== 'ready') throw new Error('enrolment did not start');
 
     const code = totpCode(start.secret, Math.floor(clock.getTime() / 1000));
-    const confirmed = await auth.confirmMfaEnrolment(options(), { token: login.session.token, code });
+    const confirmed = await auth.confirmMfaEnrolment(options(), {
+      token: login.session.token,
+      code,
+    });
     expect(confirmed).toEqual({ status: 'enrolled' });
 
     const stored = await pool.query('select mfa_secret_encrypted, mfa_enrolled_at from admin_user');
@@ -267,7 +276,10 @@ describe('second factor', () => {
     await enrol();
     expect(await auth.resetMfaForUser(options(), { email: EMAIL })).toBe(true);
 
-    const afterReset = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    const afterReset = await auth.loginWithPassword(options(), {
+      email: EMAIL,
+      password: PASSWORD,
+    });
     expect(afterReset.status).toBe('authenticated');
     expect(await actions()).toContain('MFA_DISABLED');
   });
@@ -296,9 +308,9 @@ describe('second factor', () => {
     expect(
       await auth.disableMfa(options(), { token: done.session.token, password: PASSWORD }),
     ).toEqual({ status: 'disabled' });
-    expect((await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD })).status).toBe(
-      'authenticated',
-    );
+    expect(
+      (await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD })).status,
+    ).toBe('authenticated');
   });
 });
 
@@ -399,11 +411,17 @@ describe('sign-in monitoring', () => {
     expect(login.status).toBe('authenticated');
     if (login.status !== 'authenticated') return;
 
-    const activity = await auth.signInActivity(options(), { token: login.session.token, limit: 10 });
+    const activity = await auth.signInActivity(options(), {
+      token: login.session.token,
+      limit: 10,
+    });
     expect(activity).not.toBeNull();
     if (!activity) return;
 
-    expect(activity.attempts.map((attempt) => attempt.outcome)).toEqual(['SUCCESS', 'BAD_PASSWORD']);
+    expect(activity.attempts.map((attempt) => attempt.outcome)).toEqual([
+      'SUCCESS',
+      'BAD_PASSWORD',
+    ]);
     expect(activity.failuresLastDay).toBe(1);
     expect(activity.attempts[0]?.createdAt.toISOString()).toBe(clock.toISOString());
 
@@ -440,7 +458,11 @@ describe('audit trail', () => {
   it('redacts sensitive keys even when a caller passes them by mistake', async () => {
     await recordAudit(pool, {
       action: 'LOGIN_FAILED',
-      metadata: { password: 'leaked-value', nested: { sessionToken: 'leaked-token' }, reason: 'test' },
+      metadata: {
+        password: 'leaked-value',
+        nested: { sessionToken: 'leaked-token' },
+        reason: 'test',
+      },
     });
 
     const dump = await pool.query(

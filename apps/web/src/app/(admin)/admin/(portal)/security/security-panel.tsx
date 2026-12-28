@@ -180,7 +180,13 @@ export function SecurityPanel({
           <form className="form" onSubmit={disableMfa}>
             <label className="field">
               <span>Confirm with your password to remove the second factor</span>
-              <input name="password" type="password" required maxLength={200} autoComplete="current-password" />
+              <input
+                name="password"
+                type="password"
+                required
+                maxLength={200}
+                autoComplete="current-password"
+              />
             </label>
             <button className="button button--quiet" type="submit" disabled={pending}>
               Remove second factor
@@ -198,7 +204,14 @@ export function SecurityPanel({
             <form className="form" onSubmit={confirmEnrolment}>
               <label className="field">
                 <span>Code from the app</span>
-                <input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoFocus />
+                <input
+                  name="code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  autoFocus
+                />
               </label>
               <button className="button" type="submit" disabled={pending}>
                 Confirm enrolment
@@ -217,7 +230,13 @@ export function SecurityPanel({
         <form className="form" onSubmit={changePassword}>
           <label className="field">
             <span>Current password</span>
-            <input name="currentPassword" type="password" required maxLength={200} autoComplete="current-password" />
+            <input
+              name="currentPassword"
+              type="password"
+              required
+              maxLength={200}
+              autoComplete="current-password"
+            />
           </label>
           <label className="field">
             <span>New password</span>
@@ -262,7 +281,12 @@ export function SecurityPanel({
           </tbody>
         </table>
         <p>
-          <button className="button button--quiet" type="button" onClick={revokeOthers} disabled={pending}>
+          <button
+            className="button button--quiet"
+            type="button"
+            onClick={revokeOthers}
+            disabled={pending}
+          >
             Revoke every other session
           </button>
         </p>

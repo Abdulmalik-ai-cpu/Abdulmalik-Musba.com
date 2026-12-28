@@ -1,4 +1,9 @@
-import { getDefaultPool, getPrivatePersonalData, recordAudit, savePrivatePersonalData } from '@portfolio/database';
+import {
+  getDefaultPool,
+  getPrivatePersonalData,
+  recordAudit,
+  savePrivatePersonalData,
+} from '@portfolio/database';
 import { z } from 'zod';
 import type { NextRequest } from 'next/server';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
@@ -31,7 +36,9 @@ const presence = (record: PrivateFields | null): Record<string, boolean> =>
 
 const privateDataSchema = z.object({
   legalName: optionalText(200),
-  dateOfBirth: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal(''), z.null()]).transform((value) => (value === '' ? null : value)),
+  dateOfBirth: z
+    .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.literal(''), z.null()])
+    .transform((value) => (value === '' ? null : value)),
   phone: optionalText(60),
   postalAddress: optionalText(500),
   emergencyContact: optionalText(500),

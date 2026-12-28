@@ -1,6 +1,8 @@
 import { formatMonthYear } from '@portfolio/utilities';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { loadIdentity, resolvePublicMediaUrl } from '@/lib/identity';
+import { loadHomePage, type HomePageContent } from '@/lib/public-home';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  // A configured, published homepage takes precedence; the identity hero is the fallback (§21, §108).
+  const configured = await loadHomePage().catch(() => null);
+  if (configured && configured.sections.length > 0) {
+    return <ConfiguredHome content={configured} />;
+  }
+
   const result = await loadIdentity();
 
   if (result.status === 'not-configured') {
@@ -128,6 +136,64 @@ export default async function HomePage() {
       <p className="small muted">
         Identity last updated {formatMonthYear(person.updatedAt.slice(0, 10))}.
       </p>
+    </article>
+  );
+}
+
+function ConfiguredHome({ content }: { content: HomePageContent }) {
+  const { page, sections } = content;
+
+  return (
+    <article>
+      <div className="hero">
+        <div className="hero__content">
+          <div className="accent-rule" aria-hidden="true" />
+          <h1>{page.heroHeading ?? page.title}</h1>
+          {page.heroSubheading ? <p className="hero__intro">{page.heroSubheading}</p> : null}
+          {page.heroCtaLabel && page.heroCtaDestination ? (
+            <p>
+              <Link className="button" href={page.heroCtaDestination}>
+                {page.heroCtaLabel}
+              </Link>
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          className="home-section"
+          aria-labelledby={`section-${section.id}`}
+        >
+          {section.heading ? <h2 id={`section-${section.id}`}>{section.heading}</h2> : null}
+          {section.body ? <p>{section.body}</p> : null}
+
+          {section.items.length > 0 ? (
+            <ul className="section-list">
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <strong>
+                    {item.href ? <Link href={item.href}>{item.title}</Link> : item.title}
+                  </strong>
+                  {item.subtitle ? (
+                    <span className="section-list__subtitle">{item.subtitle}</span>
+                  ) : null}
+                  {item.meta ? <span className="small muted">{item.meta}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {section.ctaLabel && section.ctaDestination ? (
+            <p>
+              <Link className="button button--quiet" href={section.ctaDestination}>
+                {section.ctaLabel}
+              </Link>
+            </p>
+          ) : null}
+        </section>
+      ))}
     </article>
   );
 }

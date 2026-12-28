@@ -23,7 +23,11 @@ export function isSecureContext(siteUrl: string | null, nodeEnv: string): boolea
   return siteUrl?.startsWith('https://') ?? false;
 }
 
-export function buildSessionCookie(token: string, expiresAt: Date, secure: boolean): CookieDescriptor {
+export function buildSessionCookie(
+  token: string,
+  expiresAt: Date,
+  secure: boolean,
+): CookieDescriptor {
   return {
     name: SESSION_COOKIE_NAME,
     value: token,

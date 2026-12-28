@@ -67,8 +67,12 @@ describe('roleInputSchema', () => {
   it('requires a start date and a title', () => {
     expect(roleInputSchema.safeParse({ title: 'Lecturer' }).success).toBe(false);
     expect(
-      roleInputSchema.safeParse({ title: '  ', startDate: '2021-01-01', isCurrent: true, status: 'ONGOING' })
-        .success,
+      roleInputSchema.safeParse({
+        title: '  ',
+        startDate: '2021-01-01',
+        isCurrent: true,
+        status: 'ONGOING',
+      }).success,
     ).toBe(false);
   });
 
@@ -195,26 +199,25 @@ describe('articleInputSchema', () => {
     title: 'Why structure matters',
     slug: 'why-structure-matters',
     contentMd: 'Body',
-    status: 'PUBLISHED' as const,
-    publishedAt: '2024-05-01T09:00:00.000Z',
   };
 
-  it('accepts a published article with content and a publish moment', () => {
+  it('accepts an article with a body', () => {
     expect(articleInputSchema.safeParse(article).success).toBe(true);
   });
 
-  it('rejects a published article without a publish moment', () => {
-    expect(articleInputSchema.safeParse({ ...article, publishedAt: null }).success).toBe(false);
+  it('accepts an empty article as a draft', () => {
+    expect(articleInputSchema.safeParse({ title: 'Draft', slug: 'draft' }).success).toBe(true);
   });
 
-  it('rejects a published article without content', () => {
-    expect(articleInputSchema.safeParse({ ...article, contentMd: '   ' }).success).toBe(false);
-  });
-
-  it('allows an empty draft', () => {
-    expect(
-      articleInputSchema.safeParse({ title: 'Draft', slug: 'draft', status: 'DRAFT' }).success,
-    ).toBe(true);
+  it('does not read a publishing state from the form', () => {
+    // Publishing is an action with its own permission, not an editable field (§12, §13).
+    const parsed = articleInputSchema.parse({
+      ...article,
+      status: 'PUBLISHED',
+      publishState: 'PUBLISHED',
+    });
+    expect(parsed).not.toHaveProperty('status');
+    expect(parsed).not.toHaveProperty('publishState');
   });
 });
 

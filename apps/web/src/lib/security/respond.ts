@@ -2,7 +2,11 @@ import { SecurityError } from '@portfolio/security';
 import { NextResponse } from 'next/server';
 
 /** JSON responses for the admin API (§57, §118). Errors carry a code, never a stack trace. */
-export function jsonResponse(data: unknown, status = 200, headers?: Record<string, string>): NextResponse {
+export function jsonResponse(
+  data: unknown,
+  status = 200,
+  headers?: Record<string, string>,
+): NextResponse {
   return NextResponse.json(data, { status, headers });
 }
 
@@ -18,7 +22,12 @@ export function errorResponse(
 /** Maps a typed security failure onto its HTTP status; anything else becomes a generic 500. */
 export function securityErrorResponse(error: unknown): NextResponse {
   if (error instanceof SecurityError) {
-    return errorResponse(error.status, error.code, {}, error.status === 429 ? { 'Retry-After': '900' } : undefined);
+    return errorResponse(
+      error.status,
+      error.code,
+      {},
+      error.status === 429 ? { 'Retry-After': '900' } : undefined,
+    );
   }
 
   console.error('[admin-api] unhandled failure', {

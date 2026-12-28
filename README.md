@@ -1,10 +1,10 @@
 # Personal Portfolio
 
 A long-life personal portfolio platform built as a modular monolith. This repository currently
-implements **Sub-Master A: foundation architecture and data model** and **Sub-Master B: security,
-authentication and privacy**. The Super Admin Portal and CMS (C), the public design system (D),
-search and SEO (E), integrations (F), operations (G) and the production audit (H) are next, in
-that order.
+implements **Sub-Master A: foundation architecture and data model**, **Sub-Master B: security,
+authentication and privacy**, and **Sub-Master C: Super Admin Portal and CMS**. The public design
+system (D), search and SEO (E), integrations (F), operations (G) and the production audit (H) are
+next, in that order.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -108,6 +108,30 @@ Variables already present in the environment always win, so hosts and CI keep co
 - **Honest failure.** `/api/health` reports real database and schema state and returns 503 when
   the database is missing or not migrated. The UI never fabricates content.
 
+## Super Admin Portal and CMS (Group C)
+
+`/admin` is the only place the site changes (§6, §82). It holds a dashboard that counts real rows,
+the content list and edit screens for every managed entity, the media library, the identity and
+biography editors, the homepage builder with its per-section switches, navigation, footer,
+settings, the audit log, the security panel and the private-data view.
+
+- **One lifecycle.** `publish_state` (`DRAFT`, `IN_REVIEW`, `SCHEDULED`, `PUBLISHED`,
+  `UNPUBLISHED`, `ARCHIVED`) with `scheduled_for` and `published_at` sits beside the record
+  lifecycle on every publishable table; `article` no longer has a separate status domain.
+- **One registry.** `packages/database/src/admin/content-config.ts` declares each entity; the
+  generic service in `content-service.ts` implements list, create, update, publish, unpublish,
+  schedule, archive, delete, restore, duplicate, reorder and revision history over it.
+- **History.** Every write stores a `revision` snapshot with actor, action, summary and publish
+  state; a version can be inspected and restored without changing the publish state (§14, §88).
+  Biographies are append-only for the same reason.
+- **Scheduling.** A due `SCHEDULED` record reads as public at query time on server time, and
+  `publishDueContent` promotes it to `PUBLISHED` with an `AUTO_PUBLISHED` revision on the next
+  dashboard load (§85). No browser has to stay open.
+- **Preview.** `/admin/preview/<entity>/<id>` renders behind the session guard and never touches
+  the public routes, so drafts stay private (§84).
+- **Honest numbers.** The dashboard counts what is in the database, points at what needs
+  attention, and shows an empty state instead of sample content.
+
 ## Database
 
 Migrations live in `database/migrations` and are applied in filename order inside individual
@@ -130,7 +154,7 @@ domains and relationship edges are asserted by integration tests.
 - Admin actions land in `audit_log` with an actor, an IP hash and, where a change has a before and
   an after, the shape of both. The trail never holds content.
 - Private records are readable only through the admin API; public reads filter visibility, soft
-  deletion and publication time in SQL.
+  deletion, `publish_state` and the scheduled moment in SQL.
 - Uploads are validated by signature, declared type, extension, size and filename before anything
   is stored; storage itself waits for the Supabase project (D2).
 - Secrets stay server-side; only `NEXT_PUBLIC_*` values may reach the browser. Response headers
@@ -147,5 +171,5 @@ wrong is in [`docs/security/incident-response.md`](docs/security/incident-respon
 - `docs/architecture/security.md` — threat boundaries, sessions, MFA, audit, uploads
 - `docs/security/incident-response.md` — the runbook for the six incident types
 - `docs/decisions/` — one record per decision: 0001 stack, 0002 authentication, 0003 database,
-  0004 content model
+  0004 content model, 0005 role register, 0006 CMS and publishing
 - `docs/development/workflow.md` — how to add an entity, a migration or a query

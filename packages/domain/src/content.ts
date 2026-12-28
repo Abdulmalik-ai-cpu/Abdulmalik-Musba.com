@@ -1,7 +1,15 @@
 import type {
   AchievementKind,
-  ArticleStatus,
+  DocumentKind,
   EducationLevel,
+  NavigationMenu,
+  PageKind,
+  PageSectionKind,
+  PublishState,
+  RevisionAction,
+  RobotsPolicy,
+  SiteSection,
+  Visibility,
   EmploymentType,
   MediaKind,
   MediaRole,
@@ -138,7 +146,8 @@ export interface Article extends Identified, TimeAwareFields, Timestamped {
   slug: string;
   excerpt: string | null;
   contentMd: string;
-  status: ArticleStatus;
+  publishState: PublishState;
+  scheduledFor: string | null;
   publishedAt: string | null;
   readingMinutes: number | null;
   coverMedia: { id: string; altText: string | null } | null;
@@ -155,6 +164,8 @@ export interface MediaAsset extends Identified, Timestamped {
   bucket: string;
   path: string;
   fileName: string;
+  title: string | null;
+  visibility: Visibility;
   mimeType: string;
   byteSize: number;
   mediaKind: MediaKind;
@@ -167,7 +178,7 @@ export interface MediaAsset extends Identified, Timestamped {
 
 export interface DocumentRecord extends Identified, Timestamped {
   title: string;
-  documentKind: string;
+  documentKind: DocumentKind;
   mediaAssetId: string;
   visibility: 'PUBLIC' | 'PRIVATE' | 'ADMIN_ONLY';
   description: string | null;
@@ -185,4 +196,79 @@ export interface ExternalLink extends Identified {
   kind: string;
   label: string | null;
   displayOrder: number;
+}
+
+/* ------------------------------------------------------------------- portal configuration */
+
+export interface Page extends Identified, Timestamped {
+  kind: PageKind;
+  title: string;
+  slug: string;
+  summary: string | null;
+  heroHeading: string | null;
+  heroSubheading: string | null;
+  heroMedia: MediaAsset | null;
+  heroCtaLabel: string | null;
+  heroCtaDestination: string | null;
+  publishState: PublishState;
+  scheduledFor: string | null;
+  publishedAt: string | null;
+  displayOrder: number;
+}
+
+export interface PageSection extends Identified, Timestamped {
+  pageId: string;
+  kind: PageSectionKind;
+  heading: string | null;
+  bodyMd: string | null;
+  media: MediaAsset | null;
+  ctaLabel: string | null;
+  ctaDestination: string | null;
+  limitCount: number | null;
+  isVisible: boolean;
+  displayOrder: number;
+}
+
+export interface NavigationItem extends Identified, Timestamped {
+  menu: NavigationMenu;
+  label: string;
+  destination: string;
+  isExternal: boolean;
+  isVisible: boolean;
+  opensInNewTab: boolean;
+  displayOrder: number;
+}
+
+export interface SiteSetting {
+  siteName: string | null;
+  tagline: string | null;
+  description: string | null;
+  contactEmail: string | null;
+  logoMediaId: string | null;
+  faviconMediaId: string | null;
+  shareMediaId: string | null;
+  copyrightText: string | null;
+  footerNote: string | null;
+  robotsPolicy: RobotsPolicy;
+  maintenanceMode: boolean;
+  maintenanceMessage: string | null;
+  themeAccent: string | null;
+  updatedAt: string;
+}
+
+export interface SectionSetting {
+  section: SiteSection;
+  isEnabled: boolean;
+  displayOrder: number;
+}
+
+export interface Revision extends Identified {
+  entityType: string;
+  entityId: string;
+  version: number;
+  action: RevisionAction;
+  summary: string | null;
+  publishState: string | null;
+  editorEmail: string | null;
+  createdAt: string;
 }

@@ -1,6 +1,12 @@
 import {
   achievementKindValues,
-  articleStatusValues,
+  navigationMenuValues,
+  pageKindValues,
+  pageSectionKindValues,
+  publishStateValues,
+  revisionActionValues,
+  robotsPolicyValues,
+  siteSectionValues,
   biographyKindValues,
   documentKindValues,
   documentVisibilityValues,
@@ -36,6 +42,8 @@ const TIME_AWARE_TABLES = [
 ] as const;
 
 /** The §7 contract every time-aware entity must carry. */
+const PUBLISH_COLUMNS = ['publish_state', 'scheduled_for', 'published_at'] as const;
+
 const TIME_AWARE_COLUMNS = [
   'start_date',
   'end_date',
@@ -51,7 +59,13 @@ const ENUM_CONTRACT: Record<string, readonly string[]> = {
   visibility: visibilityValues,
   document_visibility: documentVisibilityValues,
   record_status: recordStatusValues,
-  article_status: articleStatusValues,
+  publish_state: publishStateValues,
+  revision_action: revisionActionValues,
+  page_kind: pageKindValues,
+  page_section_kind: pageSectionKindValues,
+  navigation_menu: navigationMenuValues,
+  site_section: siteSectionValues,
+  robots_policy: robotsPolicyValues,
   biography_kind: biographyKindValues,
   language_proficiency: languageProficiencyValues,
   organization_kind: organizationKindValues,
@@ -108,7 +122,19 @@ describe('time-aware contract (§7)', () => {
 
       const columns = result.rows.map((row) => row.column_name);
 
-      for (const required of [...TIME_AWARE_COLUMNS, 'created_at', 'updated_at', 'deleted_at']) {
+      // Articles carry the publishing lifecycle instead of the record lifecycle, so `status`
+      // (record_status) does not apply to them; `publish_state` does.
+      const timeAwareColumns = TIME_AWARE_COLUMNS.filter(
+        (column) => !(table === 'article' && column === 'status'),
+      );
+
+      for (const required of [
+        ...timeAwareColumns,
+        ...PUBLISH_COLUMNS,
+        'created_at',
+        'updated_at',
+        'deleted_at',
+      ]) {
         expect(columns, `${table} is missing ${required}`).toContain(required);
       }
     },
@@ -128,6 +154,8 @@ describe('time-aware contract (§7)', () => {
 
       expect(checks, `${table} has no period check`).toContain(`${table}_period_valid`);
       expect(checks, `${table} has no current-state check`).toContain(`${table}_current_open`);
+      expect(checks, `${table} has no schedule check`).toContain(`${table}_schedule_requires_time`);
+      expect(checks, `${table} has no publish check`).toContain(`${table}_published_requires_time`);
     }
   });
 });

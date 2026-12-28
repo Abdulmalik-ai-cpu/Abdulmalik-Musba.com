@@ -204,12 +204,20 @@ describe('role register (§7, §19)', () => {
     );
 
     await expect(
-      insertRow(pool, 'role', fixtures.role({ title: '  lecturer ', organization_id: organizationId })),
+      insertRow(
+        pool,
+        'role',
+        fixtures.role({ title: '  lecturer ', organization_id: organizationId }),
+      ),
     ).rejects.toThrow(/role_title_unique/i);
 
     await pool.query('update role set deleted_at = now() where id = $1', [roleId]);
     await expect(
-      insertRow(pool, 'role', fixtures.role({ title: 'Lecturer', organization_id: organizationId })),
+      insertRow(
+        pool,
+        'role',
+        fixtures.role({ title: 'Lecturer', organization_id: organizationId }),
+      ),
     ).resolves.toBeTruthy();
   });
 
@@ -226,11 +234,7 @@ describe('role register (§7, §19)', () => {
     ).rejects.toThrow(/experience_title_source/i);
 
     await expect(
-      insertRow(
-        pool,
-        'experience',
-        fixtures.experience(organizationId, { role_title: null }),
-      ),
+      insertRow(pool, 'experience', fixtures.experience(organizationId, { role_title: null })),
     ).rejects.toThrow(/experience_title_source/i);
 
     await expect(
@@ -274,7 +278,11 @@ describe('role register (§7, §19)', () => {
       insertRow(pool, 'external_link', {
         url: 'https://example.com/two-owners',
         role_id: roleId,
-        project_id: await insertRow(pool, 'project', fixtures.project({ slug: 'role-link-project' })),
+        project_id: await insertRow(
+          pool,
+          'project',
+          fixtures.project({ slug: 'role-link-project' }),
+        ),
       }),
     ).rejects.toThrow(/external_link_single_owner/i);
   });
@@ -369,11 +377,15 @@ describe('links must belong to exactly one record (§19, §39)', () => {
 describe('publishing invariants (§13)', () => {
   it('requires a publish moment for scheduled and published articles', async () => {
     await expect(
-      insertRow(pool, 'article', fixtures.article({ status: 'SCHEDULED' })),
-    ).rejects.toThrow(/article_scheduled_requires_time/i);
+      insertRow(pool, 'article', fixtures.article({ publish_state: 'SCHEDULED' })),
+    ).rejects.toThrow(/article_schedule_requires_time/i);
 
     await expect(
-      insertRow(pool, 'article', fixtures.article({ status: 'PUBLISHED', published_at: null })),
+      insertRow(
+        pool,
+        'article',
+        fixtures.article({ publish_state: 'PUBLISHED', published_at: null }),
+      ),
     ).rejects.toThrow(/article_published_requires_time/i);
   });
 
@@ -382,7 +394,11 @@ describe('publishing invariants (§13)', () => {
       insertRow(
         pool,
         'article',
-        fixtures.article({ status: 'PUBLISHED', visibility: 'PUBLIC', published_at: new Date() }),
+        fixtures.article({
+          publish_state: 'PUBLISHED',
+          visibility: 'PUBLIC',
+          published_at: new Date(),
+        }),
       ),
     ).resolves.toBeTruthy();
   });

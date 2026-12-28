@@ -1,5 +1,5 @@
 import {
-  articleStatusValues,
+  publishStateValues,
   recordStatusValues,
   validateTimePeriod,
   visibilityValues,
@@ -10,7 +10,7 @@ import { optionalHttpUrlSchema, optionalIsoDateSchema } from './primitives';
 
 export const visibilitySchema = z.enum(visibilityValues);
 export const recordStatusSchema = z.enum(recordStatusValues);
-export const articleStatusSchema = z.enum(articleStatusValues);
+export const publishStateSchema = z.enum(publishStateValues);
 
 /** The §7 field set shared by every durable record, with the same rules as the database. */
 export const timeAwareShape = {

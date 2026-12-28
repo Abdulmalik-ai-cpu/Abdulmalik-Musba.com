@@ -76,11 +76,7 @@ export function totpCodeForCounter(
   return (binary % 10 ** digits).toString().padStart(digits, '0');
 }
 
-export function totpCode(
-  secretBase32: string,
-  atSeconds: number,
-  digits = TOTP_DIGITS,
-): string {
+export function totpCode(secretBase32: string, atSeconds: number, digits = TOTP_DIGITS): string {
   return totpCodeForCounter(secretBase32, totpCounterAt(atSeconds), digits);
 }
 

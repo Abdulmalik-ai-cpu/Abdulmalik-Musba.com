@@ -402,3 +402,324 @@ a:hover {
 .definition-list dd {
   margin: 0;
 }
+
+/* ------------------------------------------------------------------ portal workspace (§76) */
+
+.portal {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) 1fr;
+  gap: var(--space-l);
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .portal {
+    grid-template-columns: 1fr;
+  }
+}
+
+.portal-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-m);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  position: sticky;
+  top: var(--space-m);
+}
+
+.portal-sidebar h2 {
+  font-size: var(--step--1);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.portal-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.portal-menu a {
+  display: block;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-s);
+  text-decoration: none;
+  color: var(--color-navy);
+}
+
+.portal-menu a:hover,
+.portal-menu a:focus-visible {
+  background: var(--color-background);
+}
+
+.portal-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  min-width: 0;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  padding: var(--space-m);
+}
+
+.panel h2 {
+  font-size: var(--step-1);
+  margin-bottom: var(--space-xs);
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-m);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-s);
+  background: var(--color-background);
+  border-radius: var(--radius-s);
+}
+
+.metric strong {
+  font-size: var(--step-2);
+  color: var(--color-navy);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem var(--space-xs);
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-navy);
+  white-space: nowrap;
+}
+
+.badge--published {
+  border-color: #0a6b3d;
+  color: #0a6b3d;
+}
+
+.badge--draft,
+.badge--unpublished {
+  border-color: #8a5a00;
+  color: #8a5a00;
+}
+
+.badge--scheduled,
+.badge--in_review {
+  border-color: var(--color-deep-blue);
+  color: var(--color-deep-blue);
+}
+
+.badge--archived {
+  border-color: var(--color-muted);
+  color: var(--color-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-s);
+  margin-block: var(--space-m);
+}
+
+.toolbar .field {
+  font-weight: 600;
+}
+
+.field textarea,
+.field select {
+  font: inherit;
+  font-weight: 400;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  min-height: 2.6rem;
+}
+
+.field textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.field--check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: 400;
+}
+
+.field small {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.link-button {
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-deep-blue);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.link-button[disabled] {
+  color: var(--color-muted);
+  cursor: progress;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin-top: var(--space-s);
+}
+
+.empty-state {
+  padding: var(--space-l);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-m);
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-m);
+}
+
+.media-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  font-size: var(--step--1);
+}
+
+.media-card img {
+  width: 100%;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  background: var(--color-background);
+}
+
+.media-placeholder {
+  display: grid;
+  place-items: center;
+  height: 8rem;
+  border-radius: var(--radius-s);
+  background: var(--color-background);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.revision-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.revision-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.preview-shell {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  padding: var(--space-xl);
+  max-width: 60rem;
+}
+
+.preview-banner {
+  border: 1px solid var(--color-purple);
+  color: var(--color-purple);
+  background: var(--color-surface);
+}
+
+/* Homepage sections (§21): order and visibility come from the stored page configuration. */
+.home-section {
+  margin-block: var(--space-xl);
+}
+
+.section-list {
+  list-style: none;
+  margin: var(--space-m) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.section-list li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-m);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+}
+
+.section-list__subtitle {
+  color: var(--color-muted);
+}
+
+.button--quiet {
+  background: var(--color-surface);
+  color: var(--color-navy);
+  border-color: var(--color-border);
+}

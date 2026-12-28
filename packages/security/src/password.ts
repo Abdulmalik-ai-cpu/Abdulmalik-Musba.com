@@ -44,11 +44,7 @@ const COMMON_PASSWORDS = new Set([
   'administrator',
 ]);
 
-function deriveKey(
-  password: string,
-  salt: Buffer,
-  parameters: ScryptParameters,
-): Promise<Buffer> {
+function deriveKey(password: string, salt: Buffer, parameters: ScryptParameters): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(
       password.normalize('NFKC'),
@@ -117,7 +113,9 @@ export async function hashPassword(
   ].join('$');
 }
 
-function parseHash(stored: string): { parameters: ScryptParameters; salt: Buffer; hash: Buffer } | null {
+function parseHash(
+  stored: string,
+): { parameters: ScryptParameters; salt: Buffer; hash: Buffer } | null {
   const parts = stored.split('$');
   if (parts.length !== 6) return null;
   const [prefix, cost, blockSize, parallelism, salt, hash] = parts;
@@ -142,7 +140,11 @@ function parseHash(stored: string): { parameters: ScryptParameters; salt: Buffer
     return null;
   }
 
-  return { parameters: parsed, salt: Buffer.from(salt ?? '', 'base64'), hash: Buffer.from(hash ?? '', 'base64') };
+  return {
+    parameters: parsed,
+    salt: Buffer.from(salt ?? '', 'base64'),
+    hash: Buffer.from(hash ?? '', 'base64'),
+  };
 }
 
 /** Verifies a password against a stored hash. A malformed hash never verifies (§131). */
@@ -156,7 +158,8 @@ export async function verifyPassword(
 
   const derived = await deriveKey(password, parsed.salt, parsed.parameters);
   const valid =
-    derived.length === parsed.hash.length && timingSafeEqual(new Uint8Array(derived), new Uint8Array(parsed.hash));
+    derived.length === parsed.hash.length &&
+    timingSafeEqual(new Uint8Array(derived), new Uint8Array(parsed.hash));
 
   const needsRehash =
     parsed.parameters.cost < CURRENT_SCRYPT_PARAMETERS.cost ||

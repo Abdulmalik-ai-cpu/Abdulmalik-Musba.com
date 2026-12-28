@@ -339,9 +339,9 @@ describe('public content repositories (§17, §52)', () => {
       fixtures.article({
         title: 'Scheduled future',
         slug: 'scheduled-future',
-        status: 'SCHEDULED',
+        publish_state: 'SCHEDULED',
         visibility: 'PUBLIC',
-        published_at: new Date(Date.now() + 86_400_000),
+        scheduled_for: new Date(Date.now() + 86_400_000),
       }),
     );
     await insertRow(
@@ -350,7 +350,7 @@ describe('public content repositories (§17, §52)', () => {
       fixtures.article({
         title: 'Published future',
         slug: 'published-future',
-        status: 'PUBLISHED',
+        publish_state: 'PUBLISHED',
         visibility: 'PUBLIC',
         published_at: new Date(Date.now() + 86_400_000),
       }),
@@ -361,7 +361,7 @@ describe('public content repositories (§17, §52)', () => {
       fixtures.article({
         title: 'Published private',
         slug: 'published-private',
-        status: 'PUBLISHED',
+        publish_state: 'PUBLISHED',
         visibility: 'PRIVATE',
         published_at: new Date(Date.now() - 86_400_000),
       }),
@@ -372,7 +372,7 @@ describe('public content repositories (§17, §52)', () => {
       fixtures.article({
         title: 'Published live',
         slug: 'published-live',
-        status: 'PUBLISHED',
+        publish_state: 'PUBLISHED',
         visibility: 'PUBLIC',
         published_at: new Date(Date.now() - 86_400_000),
       }),
@@ -381,6 +381,35 @@ describe('public content repositories (§17, §52)', () => {
     const articles = await listPublishedArticles(pool);
 
     expect(articles.map((article) => article.title)).toEqual(['Published live']);
+  });
+
+  it('shows a scheduled article from its scheduled moment, never before (§13)', async () => {
+    await insertRow(
+      pool,
+      'article',
+      fixtures.article({
+        title: 'Due now',
+        slug: 'due-now',
+        publish_state: 'SCHEDULED',
+        visibility: 'PUBLIC',
+        scheduled_for: new Date(Date.now() - 60_000),
+      }),
+    );
+    await insertRow(
+      pool,
+      'article',
+      fixtures.article({
+        title: 'Later today',
+        slug: 'later-today',
+        publish_state: 'SCHEDULED',
+        visibility: 'PUBLIC',
+        scheduled_for: new Date(Date.now() + 86_400_000),
+      }),
+    );
+
+    const articles = await listPublishedArticles(pool);
+
+    expect(articles.map((article) => article.title)).toEqual(['Due now']);
   });
 
   it('filters publications, skills, achievements and timeline entries by visibility', async () => {
@@ -406,6 +435,8 @@ describe('public content repositories (§17, §52)', () => {
       title: 'Public milestone',
       start_date: '2022-01-01',
       visibility: 'PUBLIC',
+      publish_state: 'PUBLISHED',
+      published_at: new Date('2024-01-01T00:00:00Z'),
     });
     await insertRow(pool, 'timeline_entry', {
       title: 'Private milestone',

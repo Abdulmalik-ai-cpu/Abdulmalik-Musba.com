@@ -147,8 +147,7 @@ function resolveOptions(options: AuthServiceOptions): Resolved {
   };
 }
 
-const minutesFrom = (from: Date, count: number): Date =>
-  new Date(from.getTime() + count * 60_000);
+const minutesFrom = (from: Date, count: number): Date => new Date(from.getTime() + count * 60_000);
 
 const truncate = (value: string | null | undefined, limit: number): string | null => {
   if (!value) return null;
@@ -338,9 +337,7 @@ export async function loginWithPassword(
 }
 
 type SecondFactorCheck =
-  | { status: 'ok'; counter: number }
-  | { status: 'invalid' }
-  | { status: 'replay' };
+  { status: 'ok'; counter: number } | { status: 'invalid' } | { status: 'replay' };
 
 async function verifySecondFactor(
   ctx: Resolved,
@@ -549,8 +546,7 @@ export async function changePassword(
 }
 
 export type MfaEnrolmentStart =
-  | { status: 'ready'; secret: string; otpauthUri: string }
-  | { status: 'already_enrolled' };
+  { status: 'ready'; secret: string; otpauthUri: string } | { status: 'already_enrolled' };
 
 export async function beginMfaEnrolment(
   options: AuthServiceOptions,
@@ -577,9 +573,7 @@ export async function beginMfaEnrolment(
 }
 
 export type MfaEnrolmentResult =
-  | { status: 'enrolled' }
-  | { status: 'invalid_code' }
-  | { status: 'no_pending_enrolment' };
+  { status: 'enrolled' } | { status: 'invalid_code' } | { status: 'no_pending_enrolment' };
 
 export async function confirmMfaEnrolment(
   options: AuthServiceOptions,
@@ -594,7 +588,12 @@ export async function confirmMfaEnrolment(
   const user = await findAdminUserById(ctx.db, session.principal.userId);
   if (!user?.mfaPendingSecretEncrypted) return { status: 'no_pending_enrolment' };
 
-  const verification = await verifySecondFactor(ctx, user, input.code, user.mfaPendingSecretEncrypted);
+  const verification = await verifySecondFactor(
+    ctx,
+    user,
+    input.code,
+    user.mfaPendingSecretEncrypted,
+  );
   if (verification.status !== 'ok') {
     await audit(ctx, {
       action: 'MFA_FAILED',
@@ -624,9 +623,7 @@ export async function confirmMfaEnrolment(
 }
 
 export type MfaDisableResult =
-  | { status: 'disabled' }
-  | { status: 'invalid_credentials' }
-  | { status: 'not_enrolled' };
+  { status: 'disabled' } | { status: 'invalid_credentials' } | { status: 'not_enrolled' };
 
 export async function disableMfa(
   options: AuthServiceOptions,
