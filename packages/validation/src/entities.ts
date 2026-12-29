@@ -120,6 +120,7 @@ export const educationInputSchema = withTimePeriodRules(
     grade: optionalTextSchema(120),
     description: optionalTextSchema(10_000),
     locationText: optionalTextSchema(200),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
   }),
   { requireStartDate: true },
@@ -149,6 +150,7 @@ export const experienceInputSchema = withTimePeriodRules(
     locationText: optionalTextSchema(200),
     description: optionalTextSchema(10_000),
     achievements: optionalTextSchema(10_000),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
   }),
   { requireStartDate: true },
@@ -173,6 +175,7 @@ export const researchProjectInputSchema = withTimePeriodRules(
     outcome: optionalTextSchema(5000),
     organizationId: z.uuid().nullable().default(null),
     researchAreaIds: z.array(z.uuid()).default([]),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
   }),
 );
@@ -192,6 +195,7 @@ export const projectInputSchema = withTimePeriodRules(
     skillIds: z.array(z.uuid()).default([]),
     researchProjectIds: z.array(z.uuid()).default([]),
     publicationIds: z.array(z.uuid()).default([]),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
   }),
 );
@@ -210,6 +214,7 @@ export const publicationInputSchema = withTimePeriodRules(
     citationText: optionalTextSchema(2000),
     externalUrl: optionalHttpUrlSchema,
     documentId: z.uuid().nullable().default(null),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...timeAwareShape,
   }),
   { requireStartDate: true },
@@ -222,6 +227,7 @@ export const skillInputSchema = withTimePeriodRules(
     proficiency: z.enum(skillProficiencyValues).default('INTERMEDIATE'),
     description: optionalTextSchema(2000),
     yearsUsed: z.number().int().min(0).max(80).nullable().default(null),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
   }),
 );
@@ -234,6 +240,7 @@ export const achievementInputSchema = withTimePeriodRules(
     description: optionalTextSchema(10_000),
     locationText: optionalTextSchema(200),
     relatedProjectIds: z.array(z.uuid()).default([]),
+    taxonomyTermIds: z.array(z.uuid()).default([]),
     ...timeAwareShape,
   }),
   { requireStartDate: true },
@@ -270,6 +277,7 @@ export const articleInputSchema = z
     visibility: visibilitySchema.default('PRIVATE'),
     isFeatured: z.boolean().default(false),
     evidenceUrl: optionalHttpUrlSchema,
+    taxonomyTermIds: z.array(z.uuid()).default([]),
   })
   .superRefine((value, ctx) => {
     if (value.endDate !== null && value.startDate !== null && value.endDate < value.startDate) {

@@ -4,6 +4,7 @@ import {
   pageKindValues,
   pageSectionKindValues,
   publishStateValues,
+  redirectKindValues,
   revisionActionValues,
   robotsPolicyValues,
   siteSectionValues,
@@ -21,6 +22,7 @@ import {
   publicationTypeValues,
   recordStatusValues,
   skillProficiencyValues,
+  taxonomyKindValues,
   visibilityValues,
 } from '@portfolio/domain';
 import type { Pool } from 'pg';
@@ -79,6 +81,8 @@ const ENUM_CONTRACT: Record<string, readonly string[]> = {
   media_kind: mediaKindValues,
   media_role: mediaRoleValues,
   document_kind: documentKindValues,
+  taxonomy_kind: taxonomyKindValues,
+  redirect_kind: redirectKindValues,
 };
 
 let pool: Pool;

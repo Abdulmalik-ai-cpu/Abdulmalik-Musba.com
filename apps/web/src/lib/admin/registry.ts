@@ -8,10 +8,12 @@ import {
   navigationMenuValues,
   organizationKindValues,
   pageKindValues,
+  redirectKindValues,
   pageSectionKindValues,
   publicationTypeValues,
   recordStatusValues,
   skillProficiencyValues,
+  taxonomyKindValues,
   visibilityValues,
 } from '@portfolio/domain';
 import {
@@ -26,11 +28,14 @@ import {
   pageSectionInputSchema,
   projectInputSchema,
   publicationInputSchema,
+  redirectInputSchema,
   researchAreaInputSchema,
   researchProjectInputSchema,
   roleInputSchema,
   skillCategoryInputSchema,
+  seoRecordInputSchema,
   skillInputSchema,
+  taxonomyTermInputSchema,
   timelineEntryInputSchema,
 } from '@portfolio/validation';
 import type { ZodType } from 'zod';
@@ -65,7 +70,9 @@ export type ReferenceKind =
   | 'project'
   | 'media'
   | 'person'
-  | 'document';
+  | 'document'
+  | 'taxonomy_term'
+  | 'seo_media';
 
 export interface FieldDescriptor {
   name: string;
@@ -125,6 +132,15 @@ const organizationRef: FieldDescriptor = {
   ref: 'organization',
 };
 
+/** Tags and topics are the same register everywhere (§18); every content form offers them. */
+const taxonomyField: FieldDescriptor = {
+  name: 'taxonomyTermIds',
+  label: 'Tags and topics',
+  type: 'multi-ref',
+  ref: 'taxonomy_term',
+  help: 'Free-standing vocabulary: tags, topics, technologies, industries, categories',
+};
+
 const slugField: FieldDescriptor = {
   name: 'slug',
   label: 'Slug',
@@ -153,6 +169,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'grade', label: 'Grade', type: 'text' },
       { name: 'locationText', label: 'Location', type: 'text' },
       { name: 'description', label: 'Description', type: 'textarea' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -191,6 +208,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'locationText', label: 'Location', type: 'text' },
       { name: 'description', label: 'Responsibilities', type: 'textarea' },
       { name: 'achievements', label: 'Achievements', type: 'textarea' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -235,6 +253,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
         type: 'multi-ref',
         ref: 'research_area',
       },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -262,6 +281,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'skillIds', label: 'Skills', type: 'multi-ref', ref: 'skill' },
       { name: 'researchProjectIds', label: 'Research', type: 'multi-ref', ref: 'research_project' },
       { name: 'publicationIds', label: 'Publications', type: 'multi-ref', ref: 'publication' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -288,6 +308,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'citationText', label: 'Citation', type: 'textarea' },
       { name: 'externalUrl', label: 'External URL', type: 'text' },
       { name: 'documentId', label: 'Document', type: 'ref', ref: 'document' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -311,6 +332,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       },
       { name: 'description', label: 'Description', type: 'textarea' },
       { name: 'yearsUsed', label: 'Years used', type: 'number' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -330,6 +352,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'description', label: 'Description', type: 'textarea' },
       { name: 'locationText', label: 'Location', type: 'text' },
       { name: 'relatedProjectIds', label: 'Related projects', type: 'multi-ref', ref: 'project' },
+      taxonomyField,
       ...timeAwareFields,
     ],
   },
@@ -356,6 +379,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'visibility', label: 'Visibility', type: 'select', options: visibilityValues },
       { name: 'isFeatured', label: 'Featured', type: 'boolean' },
       { name: 'evidenceUrl', label: 'Evidence URL', type: 'text' },
+      taxonomyField,
     ],
   },
   timeline_entry: {
@@ -456,6 +480,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'heroCtaLabel', label: 'Call to action label', type: 'text' },
       { name: 'heroCtaDestination', label: 'Call to action destination', type: 'text' },
       { name: 'displayOrder', label: 'Display order', type: 'number' },
+      taxonomyField,
     ],
   },
   page_section: {
@@ -528,6 +553,104 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'issuedOn', label: 'Issued on', type: 'date' },
     ],
   },
+  taxonomy_term: {
+    key: 'taxonomy_term',
+    label: 'Taxonomy term',
+    plural: 'Taxonomy',
+    description: 'Tags, topics, technologies, industries and categories (§18).',
+    schema: taxonomyTermInputSchema,
+    titleField: 'name',
+    publishable: false,
+    slugField: 'slug',
+    listFields: ['kind', 'name', 'slug', 'displayOrder', 'isFeatured'],
+    fields: [
+      {
+        name: 'kind',
+        label: 'Vocabulary',
+        type: 'select',
+        options: taxonomyKindValues,
+        help: 'Each vocabulary has its own slug namespace',
+      },
+      { name: 'name', label: 'Name', type: 'text', required: true, maxLength: 160 },
+      slugField,
+      { name: 'description', label: 'Description', type: 'textarea', maxLength: 2000 },
+      {
+        name: 'parentId',
+        label: 'Parent term',
+        type: 'ref',
+        ref: 'taxonomy_term',
+        help: 'Optional: build a hierarchy such as Machine learning → Retrieval',
+      },
+      { name: 'displayOrder', label: 'Display order', type: 'number' },
+      { name: 'isFeatured', label: 'Featured', type: 'boolean' },
+    ],
+  },
+  redirect: {
+    key: 'redirect',
+    label: 'Redirect',
+    plural: 'Redirects',
+    description: 'Every moved URL keeps working (§51).',
+    schema: redirectInputSchema,
+    titleField: 'fromPath',
+    publishable: false,
+    listFields: ['fromPath', 'toPath', 'kind', 'isActive', 'hitCount', 'lastHitAt'],
+    fields: [
+      {
+        name: 'fromPath',
+        label: 'From path',
+        type: 'text',
+        required: true,
+        help: 'The old address, for example /articles',
+      },
+      {
+        name: 'toPath',
+        label: 'To path',
+        type: 'text',
+        required: true,
+        help: 'A site path such as /writing, or a full https address',
+      },
+      { name: 'kind', label: 'Kind', type: 'select', options: redirectKindValues },
+      { name: 'reason', label: 'Reason', type: 'text', maxLength: 500 },
+      { name: 'isActive', label: 'Active', type: 'boolean' },
+    ],
+  },
+  seo_record: {
+    key: 'seo_record',
+    label: 'SEO record',
+    plural: 'SEO and indexing',
+    description: 'Per-page titles, descriptions, share images and robots rules (§26, §89).',
+    schema: seoRecordInputSchema,
+    titleField: 'path',
+    publishable: false,
+    listFields: ['path', 'title', 'robotsPolicy', 'canonicalOverride'],
+    fields: [
+      {
+        name: 'path',
+        label: 'Path',
+        type: 'text',
+        required: true,
+        help: 'The public path this record governs, for example /about',
+      },
+      { name: 'title', label: 'Title', type: 'text', maxLength: 200 },
+      { name: 'description', label: 'Description', type: 'textarea', maxLength: 400 },
+      { name: 'ogTitle', label: 'Share title', type: 'text', maxLength: 200 },
+      { name: 'ogDescription', label: 'Share description', type: 'textarea', maxLength: 400 },
+      { name: 'ogMediaId', label: 'Share image', type: 'ref', ref: 'media' },
+      {
+        name: 'canonicalOverride',
+        label: 'Canonical URL',
+        type: 'text',
+        help: 'Only when the canonical address is not this page',
+      },
+      {
+        name: 'robotsPolicy',
+        label: 'Robots',
+        type: 'select',
+        options: ['NOINDEX'],
+        help: 'Leave empty to allow indexing; choose NOINDEX to exclude just this page',
+      },
+    ],
+  },
 };
 
 export const contentMenuGroups: { label: string; entities: ContentEntityKey[] }[] = [
@@ -548,6 +671,7 @@ export const contentMenuGroups: { label: string; entities: ContentEntityKey[] }[
     ],
   },
   { label: 'Registers', entities: ['organization', 'research_area', 'skill_category'] },
+  { label: 'Discovery', entities: ['taxonomy_term', 'redirect', 'seo_record'] },
 ];
 
 export function entityLabel(key: string): string {

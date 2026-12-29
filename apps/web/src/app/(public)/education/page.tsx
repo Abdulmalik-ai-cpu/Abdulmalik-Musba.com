@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadEducation } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.education,
-  alternates: { canonical: '/education' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/education',
+    title: publicCopy.sections.education,
+    description: publicCopy.pageIntro.education,
+  });
+}
 
 export default async function EducationPage() {
   await requireSection('EDUCATION');

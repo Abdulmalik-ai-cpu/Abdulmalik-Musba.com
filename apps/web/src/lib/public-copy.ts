@@ -70,6 +70,7 @@ export const publicCopy = {
     viewAll: 'View all',
     readArticle: 'Read the article',
     featured: 'Featured',
+    topics: 'Tags and topics',
   },
 
   sections: {
@@ -86,6 +87,34 @@ export const publicCopy = {
     biography: 'Biography',
     researchInterests: 'Research interests',
     contact: 'Contact',
+    search: 'Search',
+  },
+
+  search: {
+    title: 'Search',
+    intro:
+      'Search projects, research, publications, writing, skills and records. Only published, public content is searched.',
+    fieldLabel: 'Search terms',
+    placeholder: 'For example: retrieval, evaluation, PostgreSQL',
+    submit: 'Search',
+    tagFilter: (names: string) => `Showing content tagged ${names}`,
+    clear: 'Clear',
+    prompt: 'Type at least two characters to search.',
+    tooShort: 'Enter at least two characters.',
+    resultsFor: (query: string) => `Results for “${query}”`,
+    resultCount: (count: number) => (count === 1 ? '1 result' : `${count} results`),
+    noResults: {
+      heading: 'No matching content',
+      body: 'Nothing published matches that search. Try a broader word, or browse a section from the menu.',
+    },
+    unavailable: {
+      heading: 'Search is unavailable',
+      body: 'The content source cannot be read right now, so no results can be shown. Nothing is invented to fill the list.',
+    },
+    emptyRegister: {
+      heading: 'Nothing published yet',
+      body: 'No published record carries this tag yet.',
+    },
   },
 
   empty: {
@@ -174,6 +203,17 @@ export const publicCopy = {
 
 /** Enum values are stored in English; only their display form belongs to the language layer. */
 export const valueLabels = {
+  searchResultType: {
+    PROJECT: 'Project',
+    PUBLICATION: 'Publication',
+    ARTICLE: 'Article',
+    RESEARCH_PROJECT: 'Research project',
+    EXPERIENCE: 'Experience',
+    EDUCATION: 'Education',
+    ACHIEVEMENT: 'Achievement',
+    SKILL: 'Skill',
+    PAGE: 'Page',
+  },
   publicationType: {
     JOURNAL_ARTICLE: 'Journal article',
     CONFERENCE_PAPER: 'Conference paper',

@@ -150,6 +150,26 @@ Every public route is server-rendered from published content only (§20, §23): 
 - **Contact without delivery.** The contact page shows the published email, profiles and contact
   links; message delivery is Group F and is not faked.
 
+## Search, SEO, taxonomy and URLs (Group E)
+
+`/search` answers real questions over published content (§17), `/search?term=<slug>` browses one
+tag (§18), every public page carries metadata and structured data (§26, §90), and a URL that
+changes keeps working through a recorded 301 (§50, §51).
+
+- **One search source.** `search_vector` is a generated `tsvector` column on each public content
+  table with a GIN index, queried by `packages/database/src/repositories/search.ts`. Every branch
+  applies the same gate as the listings, so drafts, private rows and deleted records cannot appear.
+- **One vocabulary.** `taxonomy_term` holds categories, tags, topics, technologies, industries and
+  content types; each content type joins to it through its own foreign-keyed table.
+- **One metadata pipeline.** `lib/seo.ts` resolves portal `seo_record` → page values → site
+  settings, and the strictest indexing rule wins. Canonicals are absolute when
+  `NEXT_PUBLIC_SITE_URL` is set and relative otherwise; no host is guessed.
+- **Crawl policy as pure functions.** `lib/crawl.ts` builds the sitemap and the robots policy, and
+  `app/sitemap.ts` / `app/robots.ts` render them per request. `/search` is NOINDEX; the portal and
+  the API are refused.
+- **Redirect ledger.** `redirect` rows record old paths — a slug rename writes one automatically —
+  and the catch-all route handler answers `301` for `PERMANENT` and `302` for `TEMPORARY`.
+
 ## Database
 
 Migrations live in `database/migrations` and are applied in filename order inside individual

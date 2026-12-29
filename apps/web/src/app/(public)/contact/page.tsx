@@ -6,11 +6,15 @@ import { loadIdentity } from '@/lib/identity';
 import { publicCopy } from '@/lib/public-copy';
 import { requireSection } from '@/lib/public-guard';
 import { loadPublicShell } from '@/lib/public-site';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.contact,
-  alternates: { canonical: '/contact' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/contact',
+    title: publicCopy.sections.contact,
+    description: null,
+  });
+}
 
 export default async function ContactPage() {
   await requireSection('CONTACT');

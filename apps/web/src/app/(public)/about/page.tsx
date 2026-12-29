@@ -7,11 +7,15 @@ import { loadIdentity } from '@/lib/identity';
 import { publicCopy } from '@/lib/public-copy';
 import { isSectionEnabled, loadSectionSwitches, loadTimelineNodes } from '@/lib/public-content';
 import { loadPageByKind } from '@/lib/public-page';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.about,
-  alternates: { canonical: '/about' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/about',
+    title: publicCopy.sections.about,
+    description: null,
+  });
+}
 
 export default async function AboutPage() {
   // A published About page is the owner's own arrangement of their story (§21); the biography

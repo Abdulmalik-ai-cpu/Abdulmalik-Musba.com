@@ -3,8 +3,9 @@ import { Hero } from '@/components/public/hero';
 import { PageSections } from '@/components/public/page-sections';
 import { CardGrid, Prose, Section } from '@/components/public/primitives';
 import { ContentUnavailable, NoIdentity, NotConnected } from '@/components/public/states';
+import { StructuredData } from '@/components/public/structured-data';
 import { loadIdentity } from '@/lib/identity';
-import { mediaSize } from '@/lib/media';
+import { mediaSize, mediaUrl } from '@/lib/media';
 import { publicCopy } from '@/lib/public-copy';
 import {
   isSectionEnabled,
@@ -14,8 +15,12 @@ import {
 } from '@/lib/public-content';
 import { loadPageByKind } from '@/lib/public-page';
 import { toArticleCard, toProjectCard } from '@/lib/public-presenters';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { personSchema } from '@/lib/structured-data';
 
-export const metadata: Metadata = { alternates: { canonical: '/' } };
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: '/' });
+}
 
 const HIGHLIGHT_LIMIT = 3;
 
@@ -78,8 +83,23 @@ async function IdentityHome() {
   const articleCards =
     articles?.status === 'ready' ? articles.data.slice(0, HIGHLIGHT_LIMIT).map(toArticleCard) : [];
 
+  const portraitUrl = mediaUrl(portrait);
+
   return (
     <>
+      <StructuredData
+        data={personSchema({
+          name: displayName,
+          url: absoluteUrl('/'),
+          description: person.shortIntro ?? (shortBiography ? undefined : null),
+          imageUrl: portraitUrl,
+          jobTitle: person.professionalTitle,
+          sameAs: externalProfiles
+            .map((profile) => profile.url)
+            .filter((url): url is string => Boolean(url)),
+        })}
+      />
+
       <Hero
         heading={displayName}
         eyebrow={person.professionalTitle}

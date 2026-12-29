@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy, valueLabels } from '@/lib/public-copy';
 import { loadAchievements } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.achievements,
-  alternates: { canonical: '/achievements' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/achievements',
+    title: publicCopy.sections.achievements,
+    description: publicCopy.pageIntro.achievements,
+  });
+}
 
 export default async function AchievementsPage() {
   await requireSection('ACHIEVEMENTS');

@@ -1,3 +1,4 @@
+import { publicPathForEntity } from '@portfolio/domain';
 import type { SqlExecutor } from '../sql';
 import {
   contentEntities,
@@ -8,6 +9,7 @@ import {
   type ContentEntityKey,
 } from './content-config';
 import { recordAudit, type AuditAction } from '../repositories/audit';
+import { recordRedirect } from '../repositories/seo';
 
 /**
  * The CMS service (§12, §13, §14, §84-§87). Every mutation writes three things in one
@@ -391,6 +393,42 @@ export async function createContent(
   }
 }
 
+/**
+ * §51: a published URL that moves leaves a permanent redirect behind. The old slug is read before
+ * the update and compared after it, so only a real change writes to the ledger.
+ */
+async function preserveOldPath(
+  db: SqlExecutor,
+  entity: string,
+  config: ContentEntityConfig,
+  id: string,
+): Promise<string | null> {
+  if (!config.slugColumn) return null;
+  const result = await db.query<{ slug: string | null }>(
+    `select ${config.slugColumn} as slug from ${config.table} where id = $1`,
+    [id],
+  );
+  return publicPathForEntity(entity, result.rows[0]?.slug ?? null);
+}
+
+async function recordMovedPath(
+  db: SqlExecutor,
+  entity: string,
+  previousPath: string | null,
+  input: Record<string, unknown>,
+  actor: ContentActor,
+): Promise<void> {
+  const nextPath = publicPathForEntity(entity, (input.slug as string | undefined) ?? null);
+  if (!previousPath || !nextPath || previousPath === nextPath) return;
+  await recordRedirect(db, {
+    fromPath: previousPath,
+    toPath: nextPath,
+    kind: 'PERMANENT',
+    reason: 'Slug changed; the old URL keeps working (§51)',
+    createdBy: actor.userId,
+  });
+}
+
 export async function updateContent(
   db: SqlExecutor,
   entity: string,
@@ -401,23 +439,37 @@ export async function updateContent(
 ): Promise<ContentRow> {
   const config = configFor(entity);
   const picked = pickValues(config, input);
+  // A relation edit (tags, skills, links) is a real change even when no column moves.
+  const touchesRelations = (config.relations ?? []).some((relation) => relation.inputKey in input);
 
-  if (picked.columns.length === 0) throw new ContentError('invalid_input', 'Nothing to save', 400);
+  if (picked.columns.length === 0 && !touchesRelations) {
+    throw new ContentError('invalid_input', 'Nothing to save', 400);
+  }
 
-  const assignments = picked.columns.map((column, index) => `${column} = $${index + 1}`);
+  const previousPath = await preserveOldPath(db, entity, config, id);
 
   try {
-    const result = await db.query(
-      `update ${config.table} set ${assignments.join(', ')}
-        where id = $${picked.values.length + 1} and deleted_at is null
-        returning *`,
-      [...picked.values, id],
-    );
-    if (!result.rows[0]) throw new ContentError('not_found', 'That record does not exist', 404);
+    if (picked.columns.length > 0) {
+      const assignments = picked.columns.map((column, index) => `${column} = $${index + 1}`);
+      const result = await db.query(
+        `update ${config.table} set ${assignments.join(', ')}
+          where id = $${picked.values.length + 1} and deleted_at is null
+          returning id`,
+        [...picked.values, id],
+      );
+      if (!result.rows[0]) throw new ContentError('not_found', 'That record does not exist', 404);
+    } else {
+      const exists = await db.query(
+        `select 1 from ${config.table} where id = $1 and deleted_at is null`,
+        [id],
+      );
+      if (!exists.rows[0]) throw new ContentError('not_found', 'That record does not exist', 404);
+    }
 
     await replaceRelations(db, config, id, input);
     await writeRevision(db, entity, id, 'UPDATED', actor, options.summary ?? null);
     await audit(db, 'CONTENT_UPDATED', entity, id, actor, { fields: Object.keys(input) });
+    await recordMovedPath(db, entity, previousPath, input, actor);
 
     return getContent(db, entity, id);
   } catch (error) {

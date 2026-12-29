@@ -3,7 +3,11 @@ import { notFound } from 'next/navigation';
 import { PageSections } from '@/components/public/page-sections';
 import { PageHeader } from '@/components/public/primitives';
 import { ContentUnavailable } from '@/components/public/states';
+import { StructuredData } from '@/components/public/structured-data';
 import { loadPageBySlug } from '@/lib/public-page';
+import { publicCopy } from '@/lib/public-copy';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { breadcrumbSchema } from '@/lib/structured-data';
 
 type Params = Promise<{ slug: string }>;
 
@@ -13,11 +17,11 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
 
   if (!result) return {};
 
-  return {
+  return pageMetadata({
+    path: `/pages/${result.page.slug}`,
     title: result.page.title,
-    description: result.page.heroSubheading ?? undefined,
-    alternates: { canonical: `/pages/${result.page.slug}` },
-  };
+    description: result.page.heroSubheading,
+  });
 }
 
 /**
@@ -38,6 +42,12 @@ export default async function CustomPage(props: { params: Params }) {
 
   return (
     <>
+      <StructuredData
+        data={breadcrumbSchema([
+          { name: publicCopy.labels.home, url: absoluteUrl('/') },
+          { name: result.page.title, url: absoluteUrl(`/pages/${result.page.slug}`) },
+        ])}
+      />
       <PageHeader title={result.page.title} intro={result.page.heroSubheading} />
       <PageSections sections={result.sections} />
     </>

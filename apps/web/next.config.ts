@@ -41,6 +41,15 @@ const nextConfig: NextConfig = {
         source: '/api/v1/admin/:path*',
         headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
       },
+      // Search results and API responses are not documents (§89): no crawler should index them.
+      {
+        source: '/search',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
     ];
   },
 };

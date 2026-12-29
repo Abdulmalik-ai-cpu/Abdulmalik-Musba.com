@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadExperience } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.experience,
-  alternates: { canonical: '/experience' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/experience',
+    title: publicCopy.sections.experience,
+    description: publicCopy.pageIntro.experience,
+  });
+}
 
 export default async function ExperiencePage() {
   await requireSection('EXPERIENCE');

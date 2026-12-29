@@ -4,9 +4,9 @@
 
 Personal portfolio platform, built incrementally from prompt documents in the repository root
 (`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
-and authentication), C (Super Admin Portal and CMS) and D (public website) are implemented; later
-groups add search and SEO, integrations and operations. Do not implement later-group scope unless
-asked.
+and authentication), C (Super Admin Portal and CMS), D (public website) and E (search, SEO,
+taxonomy and URLs) are implemented; later groups add integrations and operations. Do not implement
+later-group scope unless asked.
 
 ## Commands
 
@@ -90,6 +90,28 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   `publicCopy.sectionIntro`.
 - Section visibility comes from `section_setting` through `loadNavigation`; disabling a section
   removes it from the menus and its route answers 404.
+
+## Search, SEO, taxonomy and URLs (Group E)
+
+- Search lives in `packages/database/src/repositories/search.ts` and queries generated
+  `search_vector` columns. Keep the visibility gate identical to the listing queries: a record the
+  pages refuse to show must not appear in results (§17).
+- Public reads go through `apps/web/src/lib/public-discovery.ts`, which wraps every query in a
+  fallback so an outage hides results instead of breaking the page.
+- `taxonomy_term` is the shared vocabulary (`kind` separates categories, tags, topics,
+  technologies, industries and content types); each content type has its own join table. Admin
+  entity forms expose terms as the multi-reference field `taxonomyTermIds`.
+- Metadata for every public page comes from `apps/web/src/lib/seo.ts` (`pageMetadata`); JSON-LD
+  builders live in `lib/structured-data.ts` and are pure — render them with `StructuredData`, never
+  as pasted strings.
+- Sitemap and robots policy are pure functions in `apps/web/src/lib/crawl.ts`; `app/sitemap.ts`
+  and `app/robots.ts` only feed them. A NOINDEX `seo_record` or a canonical override removes a URL
+  from the sitemap, and `/search` is never indexed.
+- URLs are part of the contract: use `publicPathForEntity` and `normalisePath` from
+  `@portfolio/domain/urls` instead of writing paths by hand. A slug rename records a row in the
+  `redirect` ledger; `app/(public)/[...path]/route.ts` answers 301 for `PERMANENT` and 302 for
+  `TEMPORARY`. Do not swap that route handler for a page — `redirect()`/`permanentRedirect()`
+  emit 307/308, not the 301 the requirement names.
 
 ## Deployment (Vercel)
 

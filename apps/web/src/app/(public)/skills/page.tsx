@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadSkills } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.skills,
-  alternates: { canonical: '/skills' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/skills',
+    title: publicCopy.sections.skills,
+    description: publicCopy.pageIntro.skills,
+  });
+}
 
 export default async function SkillsPage() {
   await requireSection('SKILLS');

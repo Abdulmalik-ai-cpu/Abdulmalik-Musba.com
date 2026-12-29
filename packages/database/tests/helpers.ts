@@ -9,6 +9,9 @@ export function testPool(): Pool {
 }
 
 const tables = [
+  'seo_record',
+  'redirect',
+  'taxonomy_term',
   'revision',
   'page_section',
   'page',
@@ -22,6 +25,15 @@ const tables = [
   'private_personal_data',
   'media_link',
   'external_link',
+  'page_taxonomy',
+  'project_taxonomy',
+  'publication_taxonomy',
+  'article_taxonomy',
+  'research_project_taxonomy',
+  'experience_taxonomy',
+  'education_taxonomy',
+  'achievement_taxonomy',
+  'skill_taxonomy',
   'achievement_project',
   'publication_research',
   'project_skill',
