@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { publicMediaUrl } from '@/lib/media';
 import { publicCopy } from '@/lib/public-copy';
+import { siteOrigin } from '@/lib/public-seo';
 import { loadPublicShell } from '@/lib/public-site';
 import './public.css';
 
@@ -19,10 +20,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const icons = shell.faviconMediaId ? { icon: publicMediaUrl(shell.faviconMediaId) } : undefined;
   const share = shell.shareMediaId ? publicMediaUrl(shell.shareMediaId) : undefined;
 
+  const indexable = shell.robotsPolicy === 'INDEX' && !shell.maintenance.enabled;
+
   return {
+    metadataBase: new URL(siteOrigin()),
     description: shell.description ?? shell.tagline ?? undefined,
     icons,
-    robots: { index: shell.robotsPolicy === 'INDEX', follow: shell.robotsPolicy === 'INDEX' },
+    robots: { index: indexable, follow: indexable },
     openGraph: {
       siteName: shell.siteName,
       title: shell.siteName,

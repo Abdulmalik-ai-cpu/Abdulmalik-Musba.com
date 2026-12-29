@@ -33,6 +33,9 @@ export const publicCopy = {
     role: 'Role',
     technologies: 'Technologies',
     keywords: 'Keywords',
+    abstract: 'Abstract',
+    citation: 'Citation',
+    tags: 'Tags and topics',
     authors: 'Authors',
     venue: 'Venue',
     location: 'Location',
@@ -86,6 +89,19 @@ export const publicCopy = {
     biography: 'Biography',
     researchInterests: 'Research interests',
     contact: 'Contact',
+    search: 'Search',
+  },
+
+  search: {
+    heading: 'Search',
+    label: 'Search the site',
+    placeholder: 'Search projects, publications, research and writing',
+    submit: 'Search',
+    resultsFor: (query: string, count: number) =>
+      `${count} result${count === 1 ? '' : 's'} for “${query}”`,
+    prompt: 'Enter a word or phrase to search the public site.',
+    noResults: (query: string) => `Nothing published matches “${query}”.`,
+    noResultsBody: 'Try a broader word, or browse the sections from the menu.',
   },
 
   empty: {
@@ -165,6 +181,7 @@ export const publicCopy = {
     achievements: 'Awards and recognition, with evidence where it exists.',
     writing: 'Essays and notes, most recent first.',
     timeline: 'One timeline, assembled from every dated record.',
+    search: 'Public projects, publications, research, writing and records that match your words.',
   },
 
   generated: {
@@ -226,6 +243,18 @@ export const valueLabels = {
     PERSONAL_DOMAIN: 'Personal site',
     REPOSITORY: 'Repository',
     OTHER: 'Profile',
+  },
+  searchType: {
+    project: 'Project',
+    research_project: 'Research',
+    publication: 'Publication',
+    article: 'Article',
+    education: 'Education',
+    experience: 'Experience',
+    achievement: 'Achievement',
+    skill: 'Skill',
+    timeline_entry: 'Timeline',
+    page: 'Page',
   },
   timelineKind: {
     EDUCATION: 'Education',

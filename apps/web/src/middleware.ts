@@ -1,12 +1,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createRequestId, logApiRequest } from '@/lib/observability/access-log';
+import { loadRedirectMap, matchRedirect, redirectLocation } from '@/lib/redirects';
 
 /**
  * A per-request Content-Security-Policy with a nonce (§36). Next.js reads the nonce from this
  * request header and stamps its inline bootstrap scripts with it, so the policy can stay strict
  * without 'unsafe-inline' for scripts.
  */
-export function middleware(request: NextRequest): NextResponse {
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  if (shouldResolveRedirect(request)) {
+    const target = matchRedirect(
+      await loadRedirectMap(request.nextUrl.origin),
+      request.nextUrl.pathname,
+    );
+    if (target) {
+      const location = redirectLocation(target, request.nextUrl.search);
+      const destination = /^https?:\/\//i.test(location)
+        ? location
+        : new URL(location, request.url).toString();
+      return NextResponse.redirect(destination, 301);
+    }
+  }
+
   const nonce = createNonce();
   const requestId = request.headers.get('x-request-id') ?? createRequestId();
 
@@ -43,6 +58,18 @@ export function middleware(request: NextRequest): NextResponse {
   response.headers.set('Content-Security-Policy', policy);
   response.headers.set('x-request-id', requestId);
   return response;
+}
+
+/** Admin, API and framework asset paths are never redirect sources (§50). */
+function shouldResolveRedirect(request: NextRequest): boolean {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  const path = request.nextUrl.pathname;
+  return !(
+    path.startsWith('/api/') ||
+    path.startsWith('/admin') ||
+    path.startsWith('/_next/') ||
+    path === '/favicon.ico'
+  );
 }
 
 function createNonce(): string {

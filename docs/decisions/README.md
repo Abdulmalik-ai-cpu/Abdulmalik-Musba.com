@@ -12,9 +12,11 @@ states the decision under a heading, and records what it costs.
 | 0005 | [Role register](./0005-role-register.md) — supersedes the Role section of 0004            | §7, §19, §27                                           | Between B and C |
 | 0006 | [CMS module, publishing lifecycle and revisions](./0006-cms-and-publishing.md)            | §6, §12–§16, §32–§33, §66, §76–§77, §84–§88, §107–§110 | Group C         |
 | 0007 | [Public website rendering, content reads and empty states](./0007-public-rendering.md)    | §9, §20–§26, §109, §130                                | Group D         |
+| 0008 | [Search, SEO, taxonomy and permanent links](./0008-search-seo-taxonomy-and-urls.md)       | §17, §18, §26, §50, §51, §58, §89, §90                 | Group E         |
 
 Group A's acceptance asked for ADRs covering the stack, the database and the content model: 0001,
-0003 and 0004 respectively. Group B added 0002; Group C added 0006; Group D added 0007.
+0003 and 0004 respectively. Group B added 0002; Group C added 0006; Group D added 0007; Group E
+added 0008.
 
 A decision is superseded by writing a new record and marking the old one; records are never
 rewritten to say what they should have said at the time.

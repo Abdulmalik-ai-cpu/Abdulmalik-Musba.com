@@ -1,16 +1,25 @@
 import type { Metadata } from 'next';
 import { ContactPanel } from '@/components/public/contact-panel';
+import { JsonLd } from '@/components/public/json-ld';
 import { PageHeader } from '@/components/public/primitives';
 import { ContentUnavailable, NoIdentity, NotConnected } from '@/components/public/states';
 import { loadIdentity } from '@/lib/identity';
 import { publicCopy } from '@/lib/public-copy';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata, siteOrigin } from '@/lib/public-seo';
+import { personSchema } from '@/lib/structured-data';
 import { loadPublicShell } from '@/lib/public-site';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.contact,
-  alternates: { canonical: '/contact' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const identity = await loadIdentity().catch(() => null);
+  const person = identity?.status === 'ready' ? identity.identity?.person : null;
+
+  return pageMetadata({
+    title: publicCopy.sections.contact,
+    description: person?.shortIntro ?? null,
+    path: '/contact',
+  });
+}
 
 export default async function ContactPage() {
   await requireSection('CONTACT');
@@ -28,6 +37,7 @@ export default async function ContactPage() {
 
   return (
     <>
+      <JsonLd data={personSchema(result.identity, siteOrigin())} />
       <PageHeader title={publicCopy.sections.contact} intro={person.shortIntro} />
 
       <ContactPanel email={email} profiles={externalProfiles} links={links} />

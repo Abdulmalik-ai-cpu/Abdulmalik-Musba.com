@@ -1,4 +1,5 @@
 import type { Article, Project, Publication, ResearchProject } from '@portfolio/domain';
+import Link from 'next/link';
 import { publicMediaUrl } from '@/lib/media';
 import { publicCopy } from '@/lib/public-copy';
 import {
@@ -28,19 +29,12 @@ export function ArticleCard({ article }: { article: Article }) {
  */
 export function PublicationCard({ publication }: { publication: Publication }) {
   const card = toPublicationCard(publication);
-  const href = card.href;
 
   return (
     <article className="card">
       <p className="card__eyebrow">{card.eyebrow}</p>
       <h3 className="card__title">
-        {href ? (
-          <a href={href} rel="noopener noreferrer" target="_blank">
-            {publication.title}
-          </a>
-        ) : (
-          publication.title
-        )}
+        <Link href={`/publications/${publication.slug}`}>{publication.title}</Link>
       </h3>
       {publication.authors.length > 0 ? (
         <p className="card__meta">

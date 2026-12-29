@@ -8,6 +8,7 @@ import {
   type ContentEntityKey,
 } from './content-config';
 import { recordAudit, type AuditAction } from '../repositories/audit';
+import { recordSlugRedirect } from '../repositories/redirects';
 
 /**
  * The CMS service (§12, §13, §14, §84-§87). Every mutation writes three things in one
@@ -231,6 +232,19 @@ async function audit(
   });
 }
 
+function fixedConditions(
+  relation: NonNullable<ContentEntityConfig['relations']>[number],
+  startIndex: number,
+): { sql: string[]; values: unknown[] } {
+  const sql: string[] = [];
+  const values: unknown[] = [];
+  for (const [column, value] of Object.entries(relation.fixed ?? {})) {
+    values.push(value);
+    sql.push(`${column} = $${startIndex + values.length - 1}`);
+  }
+  return { sql, values };
+}
+
 async function relationIds(
   db: SqlExecutor,
   config: ContentEntityConfig,
@@ -238,10 +252,12 @@ async function relationIds(
 ): Promise<Record<string, string[]>> {
   const related: Record<string, string[]> = {};
   for (const relation of config.relations ?? []) {
+    const fixed = fixedConditions(relation, 2);
+    const filters = [`${relation.localColumn} = $1`, ...fixed.sql].join(' and ');
     const result = await db.query<{ id: string }>(
       `select ${relation.remoteColumn} as id from ${relation.table}
-        where ${relation.localColumn} = $1 order by 1`,
-      [id],
+        where ${filters} order by 1`,
+      [id, ...fixed.values],
     );
     related[relation.inputKey] = result.rows.map((row) => row.id);
   }
@@ -259,15 +275,56 @@ async function replaceRelations(
     const ids = Array.isArray(input[relation.inputKey])
       ? (input[relation.inputKey] as string[])
       : [];
-    await db.query(`delete from ${relation.table} where ${relation.localColumn} = $1`, [id]);
+    const fixed = fixedConditions(relation, 2);
+    const filters = [`${relation.localColumn} = $1`, ...fixed.sql].join(' and ');
+    await db.query(`delete from ${relation.table} where ${filters}`, [id, ...fixed.values]);
+
     for (const relatedId of [...new Set(ids)]) {
+      const columns = [relation.localColumn, relation.remoteColumn, ...Object.keys(relation.fixed ?? {})];
+      const placeholders = columns.map((_, index) => `$${index + 1}`);
       await db.query(
-        `insert into ${relation.table} (${relation.localColumn}, ${relation.remoteColumn})
-         values ($1, $2) on conflict do nothing`,
-        [id, relatedId],
+        `insert into ${relation.table} (${columns.join(', ')})
+         values (${placeholders.join(', ')}) on conflict do nothing`,
+        [id, relatedId, ...Object.values(relation.fixed ?? {})],
       );
     }
   }
+}
+
+/**
+ * A published address is permanent (§51). Changing a slug records the old address as a 301 to the
+ * new one; pages with a reserved kind (HOME, ABOUT) have a fixed address and are not redirected.
+ */
+async function recordSlugChange(
+  db: SqlExecutor,
+  config: ContentEntityConfig,
+  entity: string,
+  before: ContentRow,
+  input: Record<string, unknown>,
+  actor: ContentActor,
+): Promise<void> {
+  if (!config.slugColumn || !config.publicPathPrefix) return;
+  if (entity === 'page' && before.kind !== 'CUSTOM') return;
+
+  const inputKey = Object.entries(config.columns).find(
+    ([, column]) => column === config.slugColumn,
+  )?.[0];
+  if (!inputKey || !(inputKey in input)) return;
+
+  const previousSlug = before[config.slugColumn];
+  const nextSlug = input[inputKey];
+  if (typeof previousSlug !== 'string' || typeof nextSlug !== 'string') return;
+  if (previousSlug === nextSlug || nextSlug === '') return;
+
+  await recordSlugRedirect(
+    db,
+    {
+      fromPath: `${config.publicPathPrefix}/${previousSlug}`,
+      toPath: `${config.publicPathPrefix}/${nextSlug}`,
+      note: `Slug changed from ${previousSlug} to ${nextSlug}`,
+    },
+    actor,
+  );
 }
 
 /* ------------------------------------------------------------------------------ reads */
@@ -407,6 +464,10 @@ export async function updateContent(
   const assignments = picked.columns.map((column, index) => `${column} = $${index + 1}`);
 
   try {
+    const beforeResult = await db.query(`select * from ${config.table} where id = $1`, [id]);
+    const before = beforeResult.rows[0];
+    if (!before) throw new ContentError('not_found', 'That record does not exist', 404);
+
     const result = await db.query(
       `update ${config.table} set ${assignments.join(', ')}
         where id = $${picked.values.length + 1} and deleted_at is null
@@ -418,6 +479,7 @@ export async function updateContent(
     await replaceRelations(db, config, id, input);
     await writeRevision(db, entity, id, 'UPDATED', actor, options.summary ?? null);
     await audit(db, 'CONTENT_UPDATED', entity, id, actor, { fields: Object.keys(input) });
+    await recordSlugChange(db, config, entity, before, input, actor);
 
     return getContent(db, entity, id);
   } catch (error) {
@@ -665,12 +727,16 @@ export async function duplicateContent(
     const newId = String(newRow.id);
 
     for (const relation of config.relations ?? []) {
+      const fixed = fixedConditions(relation, 3);
+      const filters = [`${relation.localColumn} = $2`, ...fixed.sql].join(' and ');
+      const columns = [relation.localColumn, relation.remoteColumn, ...Object.keys(relation.fixed ?? {})];
+      const selected = ['$1', relation.remoteColumn, ...fixed.values.map((_, index) => `$${3 + index}`)];
       await db.query(
-        `insert into ${relation.table} (${relation.localColumn}, ${relation.remoteColumn})
-         select $1, ${relation.remoteColumn} from ${relation.table}
-          where ${relation.localColumn} = $2
+        `insert into ${relation.table} (${columns.join(', ')})
+         select ${selected.join(', ')} from ${relation.table}
+          where ${filters}
          on conflict do nothing`,
-        [newId, id],
+        [newId, id, ...fixed.values],
       );
     }
 

@@ -43,6 +43,9 @@ export const auditActionValues = [
   'CONTENT_REORDERED',
   'CONTENT_REVISION_RESTORED',
   'CONTENT_AUTO_PUBLISHED',
+  'REDIRECT_CREATED',
+  'REDIRECT_UPDATED',
+  'REDIRECT_DEACTIVATED',
 ] as const;
 export type AuditAction = (typeof auditActionValues)[number];
 

@@ -9,10 +9,13 @@ import {
   Section,
   TagList,
 } from '@/components/public/primitives';
+import { JsonLd } from '@/components/public/json-ld';
 import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
-import { loadProjectDetail } from '@/lib/public-content';
+import { loadProjectDetail, loadTaxonomyTerms } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { loadSeoContext, pageMetadata, siteOrigin } from '@/lib/public-seo';
+import { projectSchema } from '@/lib/structured-data';
 import { formatPeriod } from '@portfolio/utilities';
 
 type Params = Promise<{ slug: string }>;
@@ -22,13 +25,17 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
   const result = await loadProjectDetail(slug).catch(() => null);
   const project = result?.status === 'ready' ? result.data : null;
 
-  if (!project) return { title: publicCopy.sections.projects };
+  if (!project) {
+    return pageMetadata({ title: publicCopy.sections.projects, path: '/projects', noIndex: true });
+  }
 
-  return {
-    title: project.title,
-    description: project.summary ?? undefined,
-    alternates: { canonical: `/projects/${project.slug}` },
-  };
+  return pageMetadata({
+    title: project.seoTitle ?? project.title,
+    description: project.seoDescription ?? project.summary,
+    path: `/projects/${project.slug}`,
+    modifiedTime: project.updatedAt,
+    robotsPolicy: project.robotsPolicy,
+  });
 }
 
 export default async function ProjectDetailPage(props: { params: Params }) {
@@ -40,9 +47,17 @@ export default async function ProjectDetailPage(props: { params: Params }) {
   if (!result.data) notFound();
 
   const project = result.data;
+  const [terms, seo] = await Promise.all([
+    loadTaxonomyTerms('project', project.id),
+    loadSeoContext(),
+  ]);
+  const taxonomy = terms.status === 'ready' ? terms.data : [];
 
   return (
     <article>
+      <JsonLd
+        data={projectSchema({ project, origin: siteOrigin(), siteName: seo.siteName })}
+      />
       <PageHeader title={project.title} intro={project.summary} />
 
       <MetaList
@@ -80,6 +95,12 @@ export default async function ProjectDetailPage(props: { params: Params }) {
       {project.lessonsLearned ? (
         <Section id="project-lessons" title={publicCopy.labels.lessonsLearned}>
           <Prose markdown={project.lessonsLearned} />
+        </Section>
+      ) : null}
+
+      {taxonomy.length > 0 ? (
+        <Section id="project-taxonomy" title={publicCopy.labels.tags}>
+          <TagList tags={taxonomy.map((term) => term.name)} label={publicCopy.labels.tags} />
         </Section>
       ) : null}
 

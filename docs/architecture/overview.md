@@ -150,6 +150,27 @@ Three rules keep the layer honest:
 `apps/web/tests/public-*.test.ts` cover the presenters, markdown renderer, timeline merge,
 navigation fallback and the route guards; `public-components.test.tsx` renders the components.
 
+## Search, SEO, taxonomy and URLs (Group E)
+
+`0011_search_seo_taxonomy_urls` adds four things:
+
+- `taxonomy_term` and `content_taxonomy` — one reusable register and one assignment table for
+  categories, tags, topics, technologies, industries and content types. Research areas and skill
+  categories keep their own registers.
+- `redirect` — the permanent-link register. A slug change inserts a 301 row in the same
+  transaction as the content write; inactive rows stay as history.
+- `seo_title`, `seo_description` and `robots_policy` on every publishable table, so a record can
+  override its title, description and indexing without changing its URL.
+- `public_search_document` — a view whose every branch applies the public gate. Search reads only
+  this view, so drafts, private records and admin rows cannot appear.
+
+`apps/web/src/lib/seo.ts` builds metadata for every public page; `structured-data.ts` emits
+WebSite, Person, Article, CreativeWork, ScholarlyArticle and ResearchProject JSON-LD. `sitemap.ts`
+and `robots.ts` are dynamic and exclude admin, preview and API routes. Middleware resolves the
+redirect map from `/api/v1/redirects/map` with a short cache and serves the page if the map is
+unavailable. The owner manages redirects at `/admin/seo`. See
+[search-seo.md](./search-seo.md) and [ADR 0008](../decisions/0008-search-seo-taxonomy-and-urls.md).
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.
@@ -167,9 +188,10 @@ navigation fallback and the route guards; `public-components.test.tsx` renders t
 - **Talks, Services, Certifications, Events (D4).** Registered by the owner as out of the MVP;
   the site shows nothing for them until they are built. Awards are not deferred: D4 carries them
   as `achievement` rows with kind `AWARD`.
-- **Entities owned by later groups.** `SEORecord` belongs to Group E and `ContactSubmission` to
-  Group F. They are listed in §27 as "may include" and adding them before their group would mean
-  building half a feature.
+- **Entities owned by later groups.** `ContactSubmission` belongs to Group F. It is listed in
+  §27 as "may include" and adding it before its group would mean building half a feature. Group E
+  used per-record columns rather than a separate `SEORecord` table, so the URL cannot drift away
+  from the row that renders it.
 - **No event layer (§55).** Nothing in Groups A or B needs a side effect outside its transaction,
   so the audit trail carries the record and no bus exists. [ADR 0001](../decisions/0001-foundation-choices.md)
   states when to revisit.
@@ -178,10 +200,11 @@ navigation fallback and the route guards; `public-components.test.tsx` renders t
 
 Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
 Group B added them; Group C added the portal and the CMS; Group D added the public design system
-and the content pages. Still missing by design: search, sitemaps and structured SEO records
-(Group E), contact delivery and integrations (Group F), and the operations work. Media storage
-still runs on the local filesystem adapter until the Supabase project exists.
+and the content pages; Group E added search, taxonomy, SEO, sitemaps and permanent links. Still
+missing by design: contact delivery and integrations (Group F) and the operations work. Media
+storage still runs on the local filesystem adapter until the Supabase project exists.
 
 The decisions behind the shape above are recorded one file per decision in
 [`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,
-0004 content model, 0005 role register, 0006 CMS and publishing.
+0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering, 0008
+search, SEO, taxonomy and permanent links.

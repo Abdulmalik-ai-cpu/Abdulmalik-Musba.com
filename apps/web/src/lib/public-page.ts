@@ -224,6 +224,7 @@ export const loadPageByKind = cache(
 
 export const loadPageBySlug = cache(async (slug: string): Promise<ManagedPageContent | null> => {
   const page = await getPublicPageBySlug(getDefaultPool(), slug);
-  if (!page) return null;
+  // HOME and ABOUT have their own addresses; their slugs must not answer a second, duplicate URL.
+  if (!page || page.kind !== 'CUSTOM') return null;
   return { page, sections: await sectionsFor(page) };
 });

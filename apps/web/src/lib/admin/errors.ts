@@ -1,4 +1,4 @@
-import { ContentError } from '@portfolio/database';
+import { ContentError, RedirectError } from '@portfolio/database';
 import type { NextResponse } from 'next/server';
 import { errorResponse } from '@/lib/security/respond';
 
@@ -7,7 +7,7 @@ import { errorResponse } from '@/lib/security/respond';
  * the client; neither ever carries a stack trace or a SQL fragment (§78).
  */
 export function contentErrorResponse(error: unknown): NextResponse {
-  if (error instanceof ContentError) {
+  if (error instanceof ContentError || error instanceof RedirectError) {
     return errorResponse(error.status, error.code, { message: error.message });
   }
 

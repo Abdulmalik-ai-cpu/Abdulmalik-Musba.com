@@ -258,6 +258,9 @@ interface ResearchProjectRow extends TimeAwareRow {
   orgId: string | null;
   orgName: string | null;
   researchAreas: ResearchAreaRef[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: ResearchProject['robotsPolicy'];
 }
 
 const researchProjectSelect = `
@@ -266,6 +269,8 @@ const researchProjectSelect = `
     r.methodology, r.outcome, r.start_date as "startDate", r.end_date as "endDate",
     r.is_current as "isCurrent", r.display_order as "displayOrder", r.visibility,
     r.is_featured as "isFeatured", r.evidence_url as "evidenceUrl",
+    r.seo_title as "seoTitle", r.seo_description as "seoDescription",
+    r.robots_policy as "robotsPolicy",
     r.created_at as "createdAt", r.updated_at as "updatedAt",
     o.id as "orgId", o.name as "orgName",
     coalesce((
@@ -292,6 +297,9 @@ function mapResearchProject(row: ResearchProjectRow): ResearchProject {
     outcome: row.outcome,
     organization: row.orgId && row.orgName ? { id: row.orgId, name: row.orgName } : null,
     researchAreas: row.researchAreas,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    robotsPolicy: row.robotsPolicy,
     ...timeAware(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -399,6 +407,9 @@ interface ProjectRow extends TimeAwareRow {
   orgId: string | null;
   orgName: string | null;
   technologies: string[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: Project['robotsPolicy'];
 }
 
 const projectSelect = `
@@ -408,6 +419,8 @@ const projectSelect = `
     p.lessons_learned as "lessonsLearned", p.start_date as "startDate", p.end_date as "endDate",
     p.is_current as "isCurrent", p.display_order as "displayOrder", p.visibility,
     p.is_featured as "isFeatured", p.evidence_url as "evidenceUrl",
+    p.seo_title as "seoTitle", p.seo_description as "seoDescription",
+    p.robots_policy as "robotsPolicy",
     p.created_at as "createdAt", p.updated_at as "updatedAt",
     o.id as "orgId", o.name as "orgName",
     coalesce((
@@ -435,6 +448,9 @@ function mapProject(row: ProjectRow): Project {
     lessonsLearned: row.lessonsLearned,
     organization: row.orgId && row.orgName ? { id: row.orgId, name: row.orgName } : null,
     technologies: row.technologies,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    robotsPolicy: row.robotsPolicy,
     research: [],
     publications: [],
     ...timeAware(row),
@@ -523,6 +539,9 @@ interface PublicationRow extends TimeAwareRow {
   documentId: string | null;
   createdAt: Date;
   updatedAt: Date;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: Publication['robotsPolicy'];
 }
 
 export async function listPublicPublications(
@@ -536,7 +555,9 @@ export async function listPublicPublications(
        p.external_url as "externalUrl", p.document_id as "documentId",
        p.start_date as "startDate", p.end_date as "endDate", p.is_current as "isCurrent",
        p.display_order as "displayOrder", p.visibility, p.is_featured as "isFeatured",
-       p.evidence_url as "evidenceUrl", p.created_at as "createdAt", p.updated_at as "updatedAt"
+       p.evidence_url as "evidenceUrl", p.seo_title as "seoTitle",
+       p.seo_description as "seoDescription", p.robots_policy as "robotsPolicy",
+       p.created_at as "createdAt", p.updated_at as "updatedAt"
      from publication p
      where p.visibility = 'PUBLIC' and p.deleted_at is null
        and ${publishedNow('p')}
@@ -546,7 +567,11 @@ export async function listPublicPublications(
     [resolveLimit(options), options.featuredOnly ?? false],
   );
 
-  return result.rows.map((row) => ({
+  return result.rows.map(mapPublication);
+}
+
+function mapPublication(row: PublicationRow): Publication {
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
@@ -560,10 +585,71 @@ export async function listPublicPublications(
     citationText: row.citationText,
     externalUrl: row.externalUrl,
     documentId: row.documentId,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    robotsPolicy: row.robotsPolicy,
     ...timeAware(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  }));
+  };
+}
+
+/** A publication's own page (§50: /publications/publication-name) plus its §19 relationships. */
+export interface PublicationDetail extends Publication {
+  research: Array<Pick<ResearchProject, 'id' | 'title' | 'slug'>>;
+  projects: Array<Pick<Project, 'id' | 'title' | 'slug'>>;
+}
+
+const publicationSelect = `
+  select
+    p.id, p.title, p.slug, p.publication_type as "publicationType", p.venue, p.publisher,
+    p.doi, p.abstract, p.keywords, p.authors, p.citation_text as "citationText",
+    p.external_url as "externalUrl", p.document_id as "documentId",
+    p.start_date as "startDate", p.end_date as "endDate", p.is_current as "isCurrent",
+    p.display_order as "displayOrder", p.visibility, p.is_featured as "isFeatured",
+    p.evidence_url as "evidenceUrl", p.seo_title as "seoTitle",
+    p.seo_description as "seoDescription", p.robots_policy as "robotsPolicy",
+    p.created_at as "createdAt", p.updated_at as "updatedAt"
+  from publication p
+`;
+
+export async function getPublicPublicationBySlug(
+  db: SqlExecutor,
+  slug: string,
+): Promise<PublicationDetail | null> {
+  const result = await db.query<PublicationRow>(
+    `${publicationSelect}
+      where p.slug = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+        and ${publishedNow('p')}
+      limit 1`,
+    [slug],
+  );
+
+  const row = result.rows[0];
+  if (!row) return null;
+
+  const [research, projects] = await Promise.all([
+    db.query<{ id: string; title: string; slug: string }>(
+      `select r.id, r.title, r.slug
+         from publication_research pr
+         join research_project r on r.id = pr.research_project_id
+        where pr.publication_id = $1 and r.visibility = 'PUBLIC' and r.deleted_at is null
+          and ${publishedNow('r')}
+        order by r.title`,
+      [row.id],
+    ),
+    db.query<{ id: string; title: string; slug: string }>(
+      `select p.id, p.title, p.slug
+         from project_publication pp
+         join project p on p.id = pp.project_id
+        where pp.publication_id = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+          and ${publishedNow('p')}
+        order by pp.display_order, p.title`,
+      [row.id],
+    ),
+  ]);
+
+  return { ...mapPublication(row), research: research.rows, projects: projects.rows };
 }
 
 interface SkillRow extends TimeAwareRow {
@@ -682,6 +768,9 @@ interface ArticleRow extends TimeAwareRow {
   updatedAt: Date;
   coverId: string | null;
   coverAltText: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: Article['robotsPolicy'];
 }
 
 const articleSelect = `
@@ -691,7 +780,9 @@ const articleSelect = `
     a.published_at as "publishedAt", a.reading_minutes as "readingMinutes",
     a.start_date as "startDate", a.end_date as "endDate", a.is_current as "isCurrent",
     a.display_order as "displayOrder", a.visibility, a.is_featured as "isFeatured",
-    a.evidence_url as "evidenceUrl", a.created_at as "createdAt", a.updated_at as "updatedAt",
+    a.evidence_url as "evidenceUrl", a.seo_title as "seoTitle",
+    a.seo_description as "seoDescription", a.robots_policy as "robotsPolicy",
+    a.created_at as "createdAt", a.updated_at as "updatedAt",
     m.id as "coverId", m.alt_text as "coverAltText"
   from article a
   left join media_asset m
@@ -715,6 +806,9 @@ function mapArticle(row: ArticleRow): Article {
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     readingMinutes: row.readingMinutes,
     coverMedia: row.coverId ? { id: row.coverId, altText: row.coverAltText } : null,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    robotsPolicy: row.robotsPolicy,
     ...timeAware(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

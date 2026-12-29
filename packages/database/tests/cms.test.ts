@@ -19,7 +19,8 @@ import {
   type ContentActor,
 } from '../src/admin';
 import { listPublishedArticles, listPublicProjects } from '../src/repositories/content';
-import { insertRow, testPool, truncateAll } from './helpers';
+import { listRedirects } from '../src/repositories/redirects';
+import { fixtures, insertRow, testPool, truncateAll } from './helpers';
 
 let pool: Pool;
 
@@ -304,5 +305,77 @@ describe('page sections live under a page (§108)', () => {
 
     const sections = await listContent(pool, 'page_section', { parentId: pageId });
     expect(sections.rows.map((row) => row.heading)).toEqual(['Welcome']);
+  });
+});
+
+describe('SEO, taxonomy and permanent links in the CMS (§18, §26, §51)', () => {
+  it('saves per-record SEO values and taxonomy assignments through the shared register', async () => {
+    const term = await insertRow(
+      pool,
+      'taxonomy_term',
+      fixtures.taxonomyTerm({ name: 'Accessible design', slug: 'accessible-design' }),
+    );
+
+    const project = await createProject({
+      seoTitle: 'A search title',
+      seoDescription: 'A search description',
+      robotsPolicy: 'NOINDEX',
+      taxonomyTermIds: [term],
+    });
+
+    expect(project.seoTitle).toBe('A search title');
+    expect(project.seoDescription).toBe('A search description');
+    expect(project.robotsPolicy).toBe('NOINDEX');
+    expect(project.taxonomyTermIds).toEqual([term]);
+
+    const copy = await duplicateContent(pool, 'project', String(project.id), actor);
+    expect(copy.taxonomyTermIds).toEqual([term]);
+  });
+
+  it('records a 301 when a slug changes and keeps both old addresses in the history', async () => {
+    const project = await createProject({ slug: 'first-address' });
+
+    await updateContent(pool, 'project', String(project.id), { slug: 'second-address' }, actor);
+    await updateContent(pool, 'project', String(project.id), { slug: 'third-address' }, actor);
+
+    const redirects = await listRedirects(pool);
+    const created = redirects
+      .filter((redirect) => redirect.fromPath.startsWith('/projects/'))
+      .map((redirect) => ({
+        from: redirect.fromPath,
+        to: redirect.toPath,
+        status: redirect.statusCode,
+        active: redirect.isActive,
+      }));
+
+    expect(created).toEqual(
+      expect.arrayContaining([
+        {
+          from: '/projects/first-address',
+          to: '/projects/second-address',
+          status: 301,
+          active: true,
+        },
+        {
+          from: '/projects/second-address',
+          to: '/projects/third-address',
+          status: 301,
+          active: true,
+        },
+      ]),
+    );
+  });
+
+  it('does not create a redirect for a reserved page address', async () => {
+    const page = await createContent(
+      pool,
+      'page',
+      { kind: 'HOME', title: 'Home', slug: 'home' },
+      actor,
+    );
+    await updateContent(pool, 'page', String(page.id), { slug: 'home-renamed' }, actor);
+
+    const redirects = await listRedirects(pool);
+    expect(redirects.some((redirect) => redirect.fromPath === '/pages/home')).toBe(false);
   });
 });

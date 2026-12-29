@@ -5,11 +5,15 @@ import { Timeline } from '@/components/public/timeline';
 import { publicCopy } from '@/lib/public-copy';
 import { loadTimelineNodes } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/public-seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.timeline,
-  alternates: { canonical: '/timeline' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: publicCopy.sections.timeline,
+    description: publicCopy.pageIntro.timeline,
+    path: '/timeline',
+  });
+}
 
 export default async function TimelinePage() {
   await requireSection('TIMELINE');

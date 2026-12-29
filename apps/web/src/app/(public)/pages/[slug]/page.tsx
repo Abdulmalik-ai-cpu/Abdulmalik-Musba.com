@@ -4,6 +4,7 @@ import { PageSections } from '@/components/public/page-sections';
 import { PageHeader } from '@/components/public/primitives';
 import { ContentUnavailable } from '@/components/public/states';
 import { loadPageBySlug } from '@/lib/public-page';
+import { pageMetadata } from '@/lib/public-seo';
 
 type Params = Promise<{ slug: string }>;
 
@@ -11,13 +12,16 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
   const { slug } = await props.params;
   const result = await loadPageBySlug(slug).catch(() => null);
 
-  if (!result) return {};
+  if (!result) {
+    return pageMetadata({ title: 'Page', path: '/pages', noIndex: true });
+  }
 
-  return {
-    title: result.page.title,
-    description: result.page.heroSubheading ?? undefined,
-    alternates: { canonical: `/pages/${result.page.slug}` },
-  };
+  return pageMetadata({
+    title: result.page.seoTitle ?? result.page.title,
+    description: result.page.seoDescription ?? result.page.heroSubheading ?? result.page.summary,
+    path: `/pages/${result.page.slug}`,
+    robotsPolicy: result.page.robotsPolicy,
+  });
 }
 
 /**

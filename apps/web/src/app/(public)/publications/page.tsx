@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadPublications } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/public-seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.publications,
-  alternates: { canonical: '/publications' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: publicCopy.sections.publications,
+    description: publicCopy.pageIntro.publications,
+    path: '/publications',
+  });
+}
 
 export default async function PublicationsPage() {
   await requireSection('PUBLICATIONS');

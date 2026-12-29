@@ -91,6 +91,29 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - Section visibility comes from `section_setting` through `loadNavigation`; disabling a section
   removes it from the menus and its route answers 404.
 
+## Search, SEO, taxonomy and URLs (Group E)
+
+- `public_search_document` is the only source for public search. Every branch applies the
+  visibility, soft-delete and publishing gates; never add a search query against the base tables.
+  `searchPublicContent` adds the enabled-section filter and literal substring fallback.
+- `taxonomy_term` is the shared register for `CATEGORY`, `TAG`, `TOPIC`, `TECHNOLOGY`, `INDUSTRY`
+  and `CONTENT_TYPE`; `content_taxonomy` assigns terms by entity table name and id. `research_area`
+  and `skill_category` remain dedicated reusable registers. Do not create a second tag table.
+- `buildPageMetadata` (`apps/web/src/lib/seo.ts`) is the only metadata builder. Every public page
+  calls `pageMetadata`; do not hand-write `openGraph`, canonical or robots tags. Description falls
+  back to the site description, then tagline, then a neutral sentence.
+- Structured data builders live in `apps/web/src/lib/structured-data.ts` and render through
+  `JsonLd`. Omit unknown fields; never emit empty `sameAs` or invented identifiers.
+- `sitemap.ts` and `robots.ts` are `force-dynamic`. The sitemap includes only enabled listing
+  routes and public detail rows; admin, preview, API and `NOINDEX` records are excluded from both.
+- A slug change inserts a `redirect` row in the same transaction (`recordSlugRedirect`). The
+  middleware reads `/api/v1/redirects/map` and caches it for 30 seconds; a failed map read serves
+  the page. The owner manages rows at `/admin/seo`.
+- HOME and ABOUT have their own routes; `loadPageBySlug` refuses any non-`CUSTOM` page so their
+  slugs cannot answer a duplicate URL.
+- `/articles` and `/awards` are seeded redirect rows; `/articles/:slug` is a `next.config`
+  redirect to `/writing/:slug`.
+
 ## Deployment (Vercel)
 
 - The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
@@ -113,6 +136,10 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 experience.role_title)`).
 - Public reads always filter `visibility = 'PUBLIC'`, `deleted_at is null` and the publishing
   gate: `publish_state = 'PUBLISHED'` or a `SCHEDULED` row whose `scheduled_for` has passed.
+- Per-record SEO overrides are `seo_title`, `seo_description` and `robots_policy`. The canonical
+  URL always comes from the route path; do not store a second canonical address.
+- Redirect targets are site paths or absolute `http(s)` URLs. Protocol-relative targets (`//…`)
+  are rejected in validation and ignored by the matcher.
 - Never commit owner content or fixtures: the site must show honest empty states until real
   data exists. `database/seeds` stays empty; its README says why.
 - `/admin` stays unreachable unless `ADMIN_AREA_ENABLED=true`. Every admin route is guarded:
@@ -136,5 +163,10 @@ experience.role_title)`).
   `process.cwd()`/`MIGRATIONS_DIR`; it must stay out of bundled browser code paths.
 - Tests truncate shared tables, so test files run sequentially (`fileParallelism: false`).
 - Join tables have composite keys and no `id`; the test insert helper returns `''` for them.
+  `content_taxonomy` is one of them.
+- Middleware is async because it reads the redirect map. Middleware tests must `await` it and stub
+  `fetch`; the module-level redirect cache has `resetRedirectCache()` for tests.
+- The redirect map is cached for 30 seconds, so a newly created redirect can take that long to
+  answer in a running server. A direct database change does not clear the cache.
 - `next start` serves the build it was launched with. After `npm run build`, restart the server —
   a stale `next-server` keeps old chunks and answers 404 for routes added since it started.

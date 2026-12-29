@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadArticles } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/public-seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.writing,
-  alternates: { canonical: '/writing' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: publicCopy.sections.writing,
+    description: publicCopy.pageIntro.writing,
+    path: '/writing',
+  });
+}
 
 export default async function WritingPage() {
   await requireSection('ARTICLES');

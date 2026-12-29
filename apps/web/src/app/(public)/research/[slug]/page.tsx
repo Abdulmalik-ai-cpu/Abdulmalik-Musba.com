@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MetaList, PageHeader, Prose, Section, TagList } from '@/components/public/primitives';
+import { JsonLd } from '@/components/public/json-ld';
 import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
-import { loadResearchDetail } from '@/lib/public-content';
+import { loadResearchDetail, loadTaxonomyTerms } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { loadSeoContext, pageMetadata, siteOrigin } from '@/lib/public-seo';
+import { researchSchema } from '@/lib/structured-data';
 import { formatPeriod } from '@portfolio/utilities';
 
 type Params = Promise<{ slug: string }>;
@@ -15,13 +18,21 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
   const result = await loadResearchDetail(slug).catch(() => null);
   const research = result?.status === 'ready' ? result.data : null;
 
-  if (!research) return { title: publicCopy.sections.research };
+  if (!research) {
+    return pageMetadata({
+      title: publicCopy.sections.research,
+      path: '/research',
+      noIndex: true,
+    });
+  }
 
-  return {
-    title: research.title,
-    description: research.summary ?? undefined,
-    alternates: { canonical: `/research/${research.slug}` },
-  };
+  return pageMetadata({
+    title: research.seoTitle ?? research.title,
+    description: research.seoDescription ?? research.summary,
+    path: `/research/${research.slug}`,
+    modifiedTime: research.updatedAt,
+    robotsPolicy: research.robotsPolicy,
+  });
 }
 
 export default async function ResearchDetailPage(props: { params: Params }) {
@@ -33,9 +44,17 @@ export default async function ResearchDetailPage(props: { params: Params }) {
   if (!result.data) notFound();
 
   const research = result.data;
+  const [terms, seo] = await Promise.all([
+    loadTaxonomyTerms('research_project', research.id),
+    loadSeoContext(),
+  ]);
+  const taxonomy = terms.status === 'ready' ? terms.data : [];
 
   return (
     <article>
+      <JsonLd
+        data={researchSchema({ research, origin: siteOrigin(), siteName: seo.siteName })}
+      />
       <PageHeader title={research.title} intro={research.summary} />
 
       <MetaList
@@ -50,6 +69,10 @@ export default async function ResearchDetailPage(props: { params: Params }) {
           tags={research.researchAreas.map((area) => area.name)}
           label={publicCopy.sections.research}
         />
+      ) : null}
+
+      {taxonomy.length > 0 ? (
+        <TagList tags={taxonomy.map((term) => term.name)} label={publicCopy.labels.tags} />
       ) : null}
 
       <Prose markdown={research.description} />

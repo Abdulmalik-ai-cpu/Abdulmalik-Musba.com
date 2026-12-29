@@ -96,6 +96,17 @@ export type SiteSection = (typeof siteSectionValues)[number];
 export const robotsPolicyValues = ['INDEX', 'NOINDEX'] as const;
 export type RobotsPolicy = (typeof robotsPolicyValues)[number];
 
+/** The shared taxonomy register (§18). Research areas and skill categories keep their own. */
+export const taxonomyVocabularyValues = [
+  'CATEGORY',
+  'TAG',
+  'TOPIC',
+  'TECHNOLOGY',
+  'INDUSTRY',
+  'CONTENT_TYPE',
+] as const;
+export type TaxonomyVocabulary = (typeof taxonomyVocabularyValues)[number];
+
 export const biographyKindValues = ['SHORT', 'LONG'] as const;
 export type BiographyKind = (typeof biographyKindValues)[number];
 

@@ -21,6 +21,7 @@ import {
   publicationTypeValues,
   recordStatusValues,
   skillProficiencyValues,
+  taxonomyVocabularyValues,
   visibilityValues,
 } from '@portfolio/domain';
 import type { Pool } from 'pg';
@@ -79,6 +80,7 @@ const ENUM_CONTRACT: Record<string, readonly string[]> = {
   media_kind: mediaKindValues,
   media_role: mediaRoleValues,
   document_kind: documentKindValues,
+  taxonomy_vocabulary: taxonomyVocabularyValues,
 };
 
 let pool: Pool;
@@ -212,6 +214,48 @@ describe('relationship graph (§19)', () => {
       expect(edges, `missing FK ${edge}`).toContain(edge);
     }
   });
+});
+
+describe('search, SEO and permanent links (§17, §18, §26, §50, §51)', () => {
+  it('exposes the search view and the redirect register', async () => {
+    const result = await pool.query<{ table_name: string }>(
+      `select table_name from information_schema.tables
+        where table_schema = 'public' and table_name in
+          ('public_search_document', 'taxonomy_term', 'content_taxonomy', 'redirect')`,
+    );
+    const names = result.rows.map((row) => row.table_name).sort();
+
+    expect(names).toEqual(['content_taxonomy', 'public_search_document', 'redirect', 'taxonomy_term']);
+  });
+
+  it('gives every publishable table its SEO override columns', async () => {
+    const result = await pool.query<{ table_name: string; column_name: string }>(
+      `select table_name, column_name from information_schema.columns
+        where table_schema = 'public'
+          and column_name in ('seo_title', 'seo_description', 'robots_policy')`,
+    );
+    const byTable = new Map<string, string[]>();
+    for (const row of result.rows) {
+      byTable.set(row.table_name, [...(byTable.get(row.table_name) ?? []), row.column_name]);
+    }
+
+    for (const table of [
+      'project',
+      'publication',
+      'article',
+      'research_project',
+      'experience',
+      'education',
+      'achievement',
+      'skill',
+      'page',
+    ]) {
+      expect(byTable.get(table), table).toEqual(
+        expect.arrayContaining(['seo_title', 'seo_description', 'robots_policy']),
+      );
+    }
+  });
+
 });
 
 describe('identity source of truth (§8)', () => {

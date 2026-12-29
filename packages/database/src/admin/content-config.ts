@@ -13,6 +13,8 @@ export interface RelationConfig {
   remoteColumn: string;
   /** Key in the validated input that carries the related ids. */
   inputKey: string;
+  /** Columns the join table needs in addition to the two ids (for example `entity_type`). */
+  fixed?: Readonly<Record<string, string>>;
 }
 
 export interface ContentEntityConfig {
@@ -34,6 +36,8 @@ export interface ContentEntityConfig {
   relations?: readonly RelationConfig[];
   /** Join tables that must be rewritten when the parent changes (page sections, links). */
   parent?: { column: string; inputKey: string };
+  /** Public URL prefix for slug-addressed records; a slug change creates a 301 redirect. */
+  publicPathPrefix?: string;
 }
 
 const timeAware = {
@@ -46,6 +50,24 @@ const timeAware = {
   isFeatured: 'is_featured',
   evidenceUrl: 'evidence_url',
 } as const;
+
+/** Search metadata every publishable record can override (§26, §89). */
+const seoColumns = {
+  seoTitle: 'seo_title',
+  seoDescription: 'seo_description',
+  robotsPolicy: 'robots_policy',
+} as const;
+
+/** The shared taxonomy register is attached to every publishable record (§18). */
+function taxonomyRelation(entityType: string): RelationConfig {
+  return {
+    table: 'content_taxonomy',
+    localColumn: 'entity_id',
+    remoteColumn: 'term_id',
+    inputKey: 'taxonomyTermIds',
+    fixed: { entity_type: entityType },
+  };
+}
 
 /** Articles carry the publishing lifecycle instead of the record lifecycle (§13). */
 const articleTimeAware = {
@@ -73,10 +95,12 @@ export const contentEntities = {
       description: 'description',
       locationText: 'location_text',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['degree_name', 'field_of_study', 'thesis_title', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [taxonomyRelation('education')],
   },
   experience: {
     table: 'experience',
@@ -90,10 +114,12 @@ export const contentEntities = {
       description: 'description',
       achievements: 'achievements',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['role_title', 'description', 'achievements'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [taxonomyRelation('experience')],
   },
   role: {
     table: 'role',
@@ -103,10 +129,12 @@ export const contentEntities = {
       organizationId: 'organization_id',
       description: 'description',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [taxonomyRelation('role')],
   },
   research_project: {
     table: 'research_project',
@@ -121,12 +149,15 @@ export const contentEntities = {
       outcome: 'outcome',
       organizationId: 'organization_id',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'slug', 'summary', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    publicPathPrefix: '/research',
     relations: [
+      taxonomyRelation('research_project'),
       {
         table: 'research_project_area',
         localColumn: 'research_project_id',
@@ -150,12 +181,15 @@ export const contentEntities = {
       lessonsLearned: 'lessons_learned',
       organizationId: 'organization_id',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'slug', 'summary', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    publicPathPrefix: '/projects',
     relations: [
+      taxonomyRelation('project'),
       {
         table: 'project_skill',
         localColumn: 'project_id',
@@ -193,12 +227,15 @@ export const contentEntities = {
       externalUrl: 'external_url',
       documentId: 'document_id',
       ...timeAware,
+      ...seoColumns,
     },
     arrayColumns: ['keywords', 'authors'],
     searchColumns: ['title', 'slug', 'venue', 'publisher', 'doi', 'abstract'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    publicPathPrefix: '/publications',
+    relations: [taxonomyRelation('publication')],
   },
   skill: {
     table: 'skill',
@@ -210,10 +247,12 @@ export const contentEntities = {
       description: 'description',
       yearsUsed: 'years_used',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['name', 'description'],
     defaultSort: { column: 'display_order', direction: 'asc' },
     publishable: true,
+    relations: [taxonomyRelation('skill')],
   },
   achievement: {
     table: 'achievement',
@@ -225,11 +264,13 @@ export const contentEntities = {
       description: 'description',
       locationText: 'location_text',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
     relations: [
+      taxonomyRelation('achievement'),
       {
         table: 'achievement_project',
         localColumn: 'achievement_id',
@@ -250,11 +291,14 @@ export const contentEntities = {
       authorPersonId: 'author_person_id',
       readingMinutes: 'reading_minutes',
       ...articleTimeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'slug', 'excerpt', 'content_md'],
     defaultSort: { column: 'created_at', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    publicPathPrefix: '/writing',
+    relations: [taxonomyRelation('article')],
   },
   timeline_entry: {
     table: 'timeline_entry',
@@ -265,10 +309,12 @@ export const contentEntities = {
       category: 'category',
       organizationId: 'organization_id',
       ...timeAware,
+      ...seoColumns,
     },
     searchColumns: ['title', 'summary', 'category'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [taxonomyRelation('timeline_entry')],
   },
   organization: {
     table: 'organization',
@@ -315,6 +361,22 @@ export const contentEntities = {
     slugColumn: 'slug',
     publishable: false,
   },
+  taxonomy_term: {
+    table: 'taxonomy_term',
+    label: 'Taxonomy term',
+    columns: {
+      vocabulary: 'vocabulary',
+      name: 'name',
+      slug: 'slug',
+      description: 'description',
+      displayOrder: 'display_order',
+      visibility: 'visibility',
+    },
+    searchColumns: ['name', 'slug', 'description'],
+    defaultSort: { column: 'display_order', direction: 'asc' },
+    slugColumn: 'slug',
+    publishable: false,
+  },
   page: {
     table: 'page',
     label: 'Page',
@@ -329,11 +391,14 @@ export const contentEntities = {
       heroCtaLabel: 'hero_cta_label',
       heroCtaDestination: 'hero_cta_destination',
       displayOrder: 'display_order',
+      ...seoColumns,
     },
     searchColumns: ['title', 'slug', 'summary'],
     defaultSort: { column: 'display_order', direction: 'asc' },
     slugColumn: 'slug',
     publishable: true,
+    publicPathPrefix: '/pages',
+    relations: [taxonomyRelation('page')],
   },
   page_section: {
     table: 'page_section',

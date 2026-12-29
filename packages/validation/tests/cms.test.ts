@@ -6,6 +6,7 @@ import {
   pageInputSchema,
   pageSectionInputSchema,
   publishActionSchema,
+  redirectInputSchema,
   sectionSettingListSchema,
   siteSettingInputSchema,
 } from '../src/cms';
@@ -55,6 +56,30 @@ describe('navigation validation (§109)', () => {
     expect(
       navigationItemInputSchema.safeParse({ label: '   ', destination: '/about' }).success,
     ).toBe(false);
+  });
+});
+
+describe('permanent link validation (§51)', () => {
+  it('accepts a site path or an http(s) destination', () => {
+    for (const toPath of ['/writing/new-name', 'https://example.test/paper']) {
+      expect(redirectInputSchema.safeParse({ fromPath: '/articles/old', toPath }).success).toBe(
+        true,
+      );
+    }
+  });
+
+  it('rejects protocol-relative, backslash and script destinations', () => {
+    for (const toPath of [
+      '//evil.test',
+      '/\\evil.test',
+      'javascript:alert(1)',
+      '/%5cevil.test',
+      '/%2f%2fevil.test',
+    ]) {
+      expect(redirectInputSchema.safeParse({ fromPath: '/articles/old', toPath }).success).toBe(
+        false,
+      );
+    }
   });
 });
 

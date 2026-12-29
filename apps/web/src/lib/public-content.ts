@@ -4,8 +4,12 @@ import {
   getDefaultPool,
   getPublicArticleBySlug,
   getPublicProjectBySlug,
+  getPublicPublicationBySlug,
   getPublicResearchProjectBySlug,
+  getPublicTaxonomyTerms,
   getSectionSettings,
+  listPublicSitemapEntries,
+  searchPublicContent,
   listPublicAchievements,
   listPublicEducation,
   listPublicExperience,
@@ -17,8 +21,13 @@ import {
   listPublicTimeline,
   listPublishedArticles,
   type PublicResearchArea,
+  type PublicTaxonomyTerm,
+  type PublicationDetail,
   type ResearchProjectDetail,
+  type SearchResult,
+  type SitemapEntry,
 } from '@portfolio/database';
+import { siteSectionValues } from '@portfolio/domain';
 import type {
   Achievement,
   Article,
@@ -106,6 +115,16 @@ export const loadPublications = cache((): Promise<Loaded<Publication[]>> =>
   attempt(() => listPublicPublications(getDefaultPool())),
 );
 
+export const loadPublicationDetail = cache(
+  (slug: string): Promise<Loaded<PublicationDetail | null>> =>
+    attempt(() => getPublicPublicationBySlug(getDefaultPool(), slug)),
+);
+
+export const loadTaxonomyTerms = cache(
+  (entityType: string, entityId: string): Promise<Loaded<PublicTaxonomyTerm[]>> =>
+    attempt(() => getPublicTaxonomyTerms(getDefaultPool(), entityType, entityId)),
+);
+
 export const loadSkills = cache((): Promise<Loaded<Skill[]>> =>
   attempt(() => listPublicSkills(getDefaultPool())),
 );
@@ -171,3 +190,20 @@ export const loadTimelineNodes = cache(async (): Promise<Loaded<TimelineNode[]>>
     ),
   };
 });
+
+/**
+ * Website search (§17). Disabled sections are removed before the query runs, so a section the
+ * owner has switched off cannot be reached through search either.
+ */
+export const loadSearchResults = cache((query: string): Promise<Loaded<SearchResult[]>> =>
+  attempt(async () => {
+    const switches = await loadSectionSwitches();
+    const sections = siteSectionValues.filter((section) => isSectionEnabled(switches, section));
+    return searchPublicContent(getDefaultPool(), query, { sections });
+  }),
+);
+
+/** Sitemap data (§26). Only public, published records are returned by the database view. */
+export const loadSitemapEntries = cache((): Promise<Loaded<SitemapEntry[]>> =>
+  attempt(() => listPublicSitemapEntries(getDefaultPool())),
+);

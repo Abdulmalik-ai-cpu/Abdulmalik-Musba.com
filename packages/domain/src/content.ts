@@ -9,6 +9,7 @@ import type {
   RevisionAction,
   RobotsPolicy,
   SiteSection,
+  TaxonomyVocabulary,
   Visibility,
   EmploymentType,
   MediaKind,
@@ -26,6 +27,22 @@ export interface Identified {
 export interface Timestamped {
   createdAt: string;
   updatedAt: string;
+}
+
+/** Per-record search metadata (§26, §89). The canonical URL is derived, never stored. */
+export interface SeoFields {
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: RobotsPolicy;
+}
+
+export interface TaxonomyTerm extends Identified, Timestamped {
+  vocabulary: TaxonomyVocabulary;
+  name: string;
+  slug: string;
+  description: string | null;
+  displayOrder: number;
+  visibility: Visibility;
 }
 
 export interface Organization extends Identified, Timestamped {
@@ -81,7 +98,7 @@ export interface Experience extends Identified, TimeAwareFields, Timestamped {
   achievements: string | null;
 }
 
-export interface ResearchProject extends Identified, TimeAwareFields, Timestamped {
+export interface ResearchProject extends Identified, TimeAwareFields, Timestamped, SeoFields {
   title: string;
   slug: string;
   summary: string | null;
@@ -93,7 +110,7 @@ export interface ResearchProject extends Identified, TimeAwareFields, Timestampe
   researchAreas: Pick<ResearchArea, 'id' | 'name' | 'slug'>[];
 }
 
-export interface Project extends Identified, TimeAwareFields, Timestamped {
+export interface Project extends Identified, TimeAwareFields, Timestamped, SeoFields {
   title: string;
   slug: string;
   summary: string | null;
@@ -109,7 +126,7 @@ export interface Project extends Identified, TimeAwareFields, Timestamped {
   publications: Pick<Publication, 'id' | 'title' | 'slug' | 'startDate'>[];
 }
 
-export interface Publication extends Identified, TimeAwareFields, Timestamped {
+export interface Publication extends Identified, TimeAwareFields, Timestamped, SeoFields {
   title: string;
   slug: string;
   publicationType: PublicationType;
@@ -141,7 +158,7 @@ export interface Achievement extends Identified, TimeAwareFields, Timestamped {
   relatedProjects: Pick<Project, 'id' | 'title' | 'slug'>[];
 }
 
-export interface Article extends Identified, TimeAwareFields, Timestamped {
+export interface Article extends Identified, TimeAwareFields, Timestamped, SeoFields {
   title: string;
   slug: string;
   excerpt: string | null;
@@ -200,7 +217,7 @@ export interface ExternalLink extends Identified {
 
 /* ------------------------------------------------------------------- portal configuration */
 
-export interface Page extends Identified, Timestamped {
+export interface Page extends Identified, Timestamped, SeoFields {
   kind: PageKind;
   title: string;
   slug: string;

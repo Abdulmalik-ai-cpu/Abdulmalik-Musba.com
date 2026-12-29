@@ -80,6 +80,9 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
               <li>
                 <Link href="/admin/settings">Settings and theme</Link>
               </li>
+              <li>
+                <Link href="/admin/seo">Search and permanent links</Link>
+              </li>
             </ul>
           </nav>
 

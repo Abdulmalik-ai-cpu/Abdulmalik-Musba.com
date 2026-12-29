@@ -127,7 +127,7 @@ export function SkillGroup({ category, skills }: { category: string; skills: rea
       </h3>
       <ul className="skill-group__list">
         {skills.map((skill) => (
-          <li key={skill.id} className="skill">
+          <li key={skill.id} id={`skill-${skill.id}`} className="skill">
             <span className="skill__name">{skill.name}</span>
             <span className="skill__level">{valueLabels.proficiency[skill.proficiency]}</span>
             {skill.yearsUsed ? (

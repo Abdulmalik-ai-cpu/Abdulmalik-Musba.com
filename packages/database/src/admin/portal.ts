@@ -243,6 +243,9 @@ export interface PublicPage {
   heroSubheading: string | null;
   heroCtaLabel: string | null;
   heroCtaDestination: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  robotsPolicy: 'INDEX' | 'NOINDEX';
   sections: PublicPageSection[];
 }
 
@@ -252,7 +255,8 @@ async function loadPage(db: SqlExecutor, where: string, value: string): Promise<
   const result = await db.query<Omit<PublicPage, 'sections'>>(
     `select id, kind::text as kind, title, slug, summary, hero_heading as "heroHeading",
             hero_subheading as "heroSubheading", hero_cta_label as "heroCtaLabel",
-            hero_cta_destination as "heroCtaDestination"
+            hero_cta_destination as "heroCtaDestination", seo_title as "seoTitle",
+            seo_description as "seoDescription", robots_policy::text as "robotsPolicy"
        from page
       where deleted_at is null and ${PUBLISHED_PAGE} and ${where} = $1
       order by display_order, created_at

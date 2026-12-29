@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
     '@portfolio/utilities',
     '@portfolio/validation',
   ],
+  async redirects() {
+    // Group D publishes articles under /writing. The documented /articles address stays permanent
+    // for individual pieces as well as for the listing (the listing alias is a redirect row).
+    return [
+      { source: '/articles/:slug', destination: '/writing/:slug', statusCode: 301 },
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
@@ -36,6 +43,14 @@ const nextConfig: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'no-store, max-age=0' },
         ],
+      },
+      {
+        source: '/preview/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
         source: '/api/v1/admin/:path*',

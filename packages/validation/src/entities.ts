@@ -10,7 +10,9 @@ import {
   mediaKindValues,
   organizationKindValues,
   publicationTypeValues,
+  robotsPolicyValues,
   skillProficiencyValues,
+  taxonomyVocabularyValues,
 } from '@portfolio/domain';
 import { z } from 'zod';
 import {
@@ -32,6 +34,18 @@ import {
 } from './time-aware';
 
 // Declared outside the entity literals so overriding the defaults never shadows a spread key.
+/** Per-record SEO metadata, shared by every publishable entity (§26, §89). */
+export const seoShape = {
+  seoTitle: optionalTextSchema(200),
+  seoDescription: optionalTextSchema(400),
+  robotsPolicy: z.enum(robotsPolicyValues).default('INDEX'),
+};
+
+/** The shared taxonomy register's terms assigned to a record (§18). */
+export const taxonomyAssignmentShape = {
+  taxonomyTermIds: z.array(z.uuid()).default([]),
+};
+
 const ongoingFields = {
   ...timeAwareShape,
   isCurrent: z.boolean().default(true),
@@ -107,6 +121,16 @@ export const skillCategoryInputSchema = z.object({
   displayOrder: z.number().int().min(0).default(0),
 });
 
+/** One register for categories, tags, topics, technologies, industries and content types (§18). */
+export const taxonomyTermInputSchema = z.object({
+  vocabulary: z.enum(taxonomyVocabularyValues),
+  name: nonEmptyTextSchema(200),
+  slug: slugSchema,
+  description: optionalTextSchema(5000),
+  displayOrder: z.number().int().min(0).default(0),
+  visibility: visibilitySchema.default('PUBLIC'),
+});
+
 /* ------------------------------------------------------------------ time-aware content (§7) */
 
 export const educationInputSchema = withTimePeriodRules(
@@ -121,6 +145,8 @@ export const educationInputSchema = withTimePeriodRules(
     description: optionalTextSchema(10_000),
     locationText: optionalTextSchema(200),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 );
@@ -135,6 +161,8 @@ export const roleInputSchema = withTimePeriodRules(
     organizationId: z.uuid().nullable().default(null),
     description: optionalTextSchema(10_000),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 );
@@ -150,6 +178,8 @@ export const experienceInputSchema = withTimePeriodRules(
     description: optionalTextSchema(10_000),
     achievements: optionalTextSchema(10_000),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 ).superRefine((value, ctx) => {
@@ -174,6 +204,8 @@ export const researchProjectInputSchema = withTimePeriodRules(
     organizationId: z.uuid().nullable().default(null),
     researchAreaIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
 );
 
@@ -193,6 +225,8 @@ export const projectInputSchema = withTimePeriodRules(
     researchProjectIds: z.array(z.uuid()).default([]),
     publicationIds: z.array(z.uuid()).default([]),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
 );
 
@@ -211,6 +245,8 @@ export const publicationInputSchema = withTimePeriodRules(
     externalUrl: optionalHttpUrlSchema,
     documentId: z.uuid().nullable().default(null),
     ...timeAwareShape,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 );
@@ -223,6 +259,8 @@ export const skillInputSchema = withTimePeriodRules(
     description: optionalTextSchema(2000),
     yearsUsed: z.number().int().min(0).max(80).nullable().default(null),
     ...ongoingFields,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
 );
 
@@ -235,6 +273,8 @@ export const achievementInputSchema = withTimePeriodRules(
     locationText: optionalTextSchema(200),
     relatedProjectIds: z.array(z.uuid()).default([]),
     ...timeAwareShape,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 );
@@ -246,6 +286,8 @@ export const timelineEntryInputSchema = withTimePeriodRules(
     category: optionalTextSchema(120),
     organizationId: z.uuid().nullable().default(null),
     ...timeAwareShape,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   }),
   { requireStartDate: true },
 );
@@ -270,6 +312,8 @@ export const articleInputSchema = z
     visibility: visibilitySchema.default('PRIVATE'),
     isFeatured: z.boolean().default(false),
     evidenceUrl: optionalHttpUrlSchema,
+    ...seoShape,
+    ...taxonomyAssignmentShape,
   })
   .superRefine((value, ctx) => {
     if (value.endDate !== null && value.startDate !== null && value.endDate < value.startDate) {

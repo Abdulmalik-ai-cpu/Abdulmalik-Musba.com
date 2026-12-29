@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Hero } from '@/components/public/hero';
+import { JsonLd } from '@/components/public/json-ld';
 import { PageSections } from '@/components/public/page-sections';
 import { CardGrid, Prose, Section } from '@/components/public/primitives';
 import { ContentUnavailable, NoIdentity, NotConnected } from '@/components/public/states';
@@ -14,8 +15,25 @@ import {
 } from '@/lib/public-content';
 import { loadPageByKind } from '@/lib/public-page';
 import { toArticleCard, toProjectCard } from '@/lib/public-presenters';
+import { buildPageMetadata } from '@/lib/seo';
+import { loadSeoContext, siteOrigin } from '@/lib/public-seo';
+import { personSchema, webSiteSchema } from '@/lib/structured-data';
 
-export const metadata: Metadata = { alternates: { canonical: '/' } };
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await loadSeoContext();
+  const configured = await loadPageByKind('HOME').catch(() => null);
+  const page = configured && configured.sections.length > 0 ? configured.page : null;
+
+  const metadata = buildPageMetadata({
+    site,
+    title: page?.seoTitle ?? page?.title ?? site.siteName,
+    description: page?.seoDescription ?? page?.summary ?? site.description ?? site.tagline,
+    path: '/',
+    robotsPolicy: page?.robotsPolicy,
+  });
+
+  return page ? metadata : { ...metadata, title: { absolute: site.siteName } };
+}
 
 const HIGHLIGHT_LIMIT = 3;
 
@@ -25,9 +43,21 @@ export default async function HomePage() {
   const configured = await loadPageByKind('HOME').catch(() => null);
   if (configured && configured.sections.length > 0) {
     const { page, sections } = configured;
+    const [site, identity] = await Promise.all([loadSeoContext(), loadIdentity()]);
+    const person = identity.status === 'ready' ? identity.identity : null;
 
     return (
       <>
+        <JsonLd
+          data={[
+            webSiteSchema({
+              siteName: site.siteName,
+              origin: siteOrigin(),
+              searchPath: '/search',
+            }),
+            ...(person ? [personSchema(person, siteOrigin())!] : []),
+          ]}
+        />
         <Hero
           heading={page.heroHeading ?? page.title}
           eyebrow={null}
@@ -78,8 +108,16 @@ async function IdentityHome() {
   const articleCards =
     articles?.status === 'ready' ? articles.data.slice(0, HIGHLIGHT_LIMIT).map(toArticleCard) : [];
 
+  const site = await loadSeoContext();
+
   return (
     <>
+      <JsonLd
+        data={[
+          webSiteSchema({ siteName: site.siteName, origin: siteOrigin(), searchPath: '/search' }),
+          ...(personSchema(identity, siteOrigin()) ? [personSchema(identity, siteOrigin())!] : []),
+        ]}
+      />
       <Hero
         heading={displayName}
         eyebrow={person.professionalTitle}

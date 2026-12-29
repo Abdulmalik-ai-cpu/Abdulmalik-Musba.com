@@ -243,6 +243,7 @@ describe('public components (§75)', () => {
 
     expect(markup).toContain('A. Musba, B. Coauthor');
     expect(markup).toContain('NeurIPS · Curran');
+    expect(markup).toContain('href="/publications/retrieval-at-the-edge"');
     expect(markup).toContain('href="https://doi.org/10.1000/xyz"');
     expect(markup).toContain('Conference paper');
   });

@@ -11,7 +11,9 @@ import {
   pageSectionKindValues,
   publicationTypeValues,
   recordStatusValues,
+  robotsPolicyValues,
   skillProficiencyValues,
+  taxonomyVocabularyValues,
   visibilityValues,
 } from '@portfolio/domain';
 import {
@@ -31,6 +33,7 @@ import {
   roleInputSchema,
   skillCategoryInputSchema,
   skillInputSchema,
+  taxonomyTermInputSchema,
   timelineEntryInputSchema,
 } from '@portfolio/validation';
 import type { ZodType } from 'zod';
@@ -65,7 +68,8 @@ export type ReferenceKind =
   | 'project'
   | 'media'
   | 'person'
-  | 'document';
+  | 'document'
+  | 'taxonomy';
 
 export interface FieldDescriptor {
   name: string;
@@ -133,7 +137,7 @@ const slugField: FieldDescriptor = {
   help: 'Lower-case words separated by hyphens',
 };
 
-export const entityUi: Record<ContentEntityKey, EntityUi> = {
+const baseEntityUi: Record<ContentEntityKey, EntityUi> = {
   education: {
     key: 'education',
     label: 'Education record',
@@ -429,6 +433,25 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
       { name: 'displayOrder', label: 'Display order', type: 'number' },
     ],
   },
+  taxonomy_term: {
+    key: 'taxonomy_term',
+    label: 'Taxonomy term',
+    plural: 'Taxonomy',
+    description: 'Categories, tags, topics, technologies, industries and content types (§18).',
+    schema: taxonomyTermInputSchema,
+    titleField: 'name',
+    publishable: false,
+    slugField: 'slug',
+    listFields: ['vocabulary', 'name', 'slug', 'displayOrder', 'visibility'],
+    fields: [
+      { name: 'vocabulary', label: 'Vocabulary', type: 'select', options: taxonomyVocabularyValues },
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      slugField,
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'displayOrder', label: 'Display order', type: 'number' },
+      { name: 'visibility', label: 'Visibility', type: 'select', options: visibilityValues },
+    ],
+  },
   page: {
     key: 'page',
     label: 'Page',
@@ -530,6 +553,49 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
   },
 };
 
+const seoUiFields: FieldDescriptor[] = [
+  {
+    name: 'seoTitle',
+    label: 'SEO title',
+    type: 'text',
+    maxLength: 200,
+    help: 'Shown in the browser tab and search results. Empty uses the record title.',
+  },
+  {
+    name: 'seoDescription',
+    label: 'SEO description',
+    type: 'textarea',
+    maxLength: 400,
+    help: 'The sentence search engines and social cards show. Empty uses the summary.',
+  },
+  {
+    name: 'robotsPolicy',
+    label: 'Search engine indexing',
+    type: 'select',
+    options: robotsPolicyValues,
+    help: 'NOINDEX asks search engines to leave this record out (§89).',
+  },
+];
+
+const taxonomyUiField: FieldDescriptor = {
+  name: 'taxonomyTermIds',
+  label: 'Tags and categories',
+  type: 'multi-ref',
+  ref: 'taxonomy',
+  help: 'Terms come from the shared taxonomy register, not from free text (§18).',
+};
+
+/**
+ * SEO controls and the taxonomy picker belong to every publishable record, so they are added once
+ * here rather than repeated in eleven entity declarations.
+ */
+export const entityUi: Record<ContentEntityKey, EntityUi> = Object.fromEntries(
+  Object.entries(baseEntityUi).map(([key, ui]) => [
+    key,
+    ui.publishable ? { ...ui, fields: [...ui.fields, ...seoUiFields, taxonomyUiField] } : ui,
+  ]),
+) as Record<ContentEntityKey, EntityUi>;
+
 export const contentMenuGroups: { label: string; entities: ContentEntityKey[] }[] = [
   {
     label: 'Content',
@@ -547,7 +613,10 @@ export const contentMenuGroups: { label: string; entities: ContentEntityKey[] }[
       'timeline_entry',
     ],
   },
-  { label: 'Registers', entities: ['organization', 'research_area', 'skill_category'] },
+  {
+    label: 'Registers',
+    entities: ['organization', 'research_area', 'skill_category', 'taxonomy_term'],
+  },
 ];
 
 export function entityLabel(key: string): string {

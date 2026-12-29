@@ -10,6 +10,9 @@ export function testPool(): Pool {
 
 const tables = [
   'revision',
+  'content_taxonomy',
+  'taxonomy_term',
+  'redirect',
   'page_section',
   'page',
   'navigation_item',
@@ -182,6 +185,14 @@ export const fixtures = {
     visibility: 'PUBLIC',
     publish_state: 'PUBLISHED',
     published_at: new Date('2024-01-01T00:00:00Z'),
+    ...overrides,
+  }),
+
+  taxonomyTerm: (overrides: Record<string, unknown> = {}) => ({
+    vocabulary: 'TAG',
+    name: `Test Tag ${suffix()}`,
+    slug: `test-tag-${suffix()}`,
+    visibility: 'PUBLIC',
     ...overrides,
   }),
 

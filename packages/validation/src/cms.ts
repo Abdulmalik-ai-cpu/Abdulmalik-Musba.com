@@ -22,7 +22,11 @@ export const destinationSchema = z
   .min(1)
   .max(2000)
   .refine(
-    (value) => value.startsWith('/') || /^https?:\/\/[^\s\\]+$/.test(value),
+    (value) =>
+      (!value.startsWith('//') &&
+        !/%5c|%2f/i.test(value) &&
+        /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/.test(value)) ||
+      (/^https?:\/\/[^\s\\]+$/.test(value) && !/%5c|%2f/i.test(value)),
     'Use a path beginning with "/" or an http(s) URL',
   );
 
@@ -51,6 +55,10 @@ export const pageInputSchema = z.object({
   heroCtaLabel: optionalTextSchema(120),
   heroCtaDestination: nullableDestination,
   displayOrder,
+  seoTitle: optionalTextSchema(200),
+  seoDescription: optionalTextSchema(400),
+  robotsPolicy: z.enum(robotsPolicyValues).default('INDEX'),
+  taxonomyTermIds: z.array(uuid).default([]),
 });
 
 export const pageSectionInputSchema = z.object({
@@ -139,6 +147,36 @@ export const sectionSettingListSchema = z.object({
     )
     .max(siteSectionValues.length),
 });
+
+/* -------------------------------------------------------- permanent links (§50, §51) */
+
+const sitePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2000)
+  .regex(
+    /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/,
+    'Use a path beginning with "/" and without a query or fragment',
+  )
+  .refine((value) => value !== '/', 'The home page cannot be redirected');
+
+export const redirectInputSchema = z.object({
+  fromPath: sitePathSchema,
+  toPath: destinationSchema,
+  note: optionalTextSchema(500),
+});
+
+export const redirectUpdateSchema = z
+  .object({
+    toPath: destinationSchema.optional(),
+    note: optionalTextSchema(500).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (value) => value.toPath !== undefined || value.note !== undefined || value.isActive !== undefined,
+    { message: 'Nothing to change' },
+  );
 
 /* ------------------------------------------------------------- publishing actions (§13, §85) */
 
