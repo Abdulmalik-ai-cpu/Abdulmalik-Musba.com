@@ -10,9 +10,14 @@ import {
   TagList,
 } from '@/components/public/primitives';
 import { ContentUnavailable } from '@/components/public/states';
+import { StructuredData } from '@/components/public/structured-data';
+import { TermChips } from '@/components/public/term-chips';
 import { publicCopy } from '@/lib/public-copy';
 import { loadProjectDetail } from '@/lib/public-content';
+import { loadTermsFor } from '@/lib/public-discovery';
 import { requireSection } from '@/lib/public-guard';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { breadcrumbSchema, creativeWorkSchema } from '@/lib/structured-data';
 import { formatPeriod } from '@portfolio/utilities';
 
 type Params = Promise<{ slug: string }>;
@@ -24,11 +29,13 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
 
   if (!project) return { title: publicCopy.sections.projects };
 
-  return {
+  return pageMetadata({
+    path: `/projects/${project.slug}`,
     title: project.title,
-    description: project.summary ?? undefined,
-    alternates: { canonical: `/projects/${project.slug}` },
-  };
+    description: project.summary,
+    type: 'article',
+    modifiedTime: project.updatedAt,
+  });
 }
 
 export default async function ProjectDetailPage(props: { params: Params }) {
@@ -40,9 +47,28 @@ export default async function ProjectDetailPage(props: { params: Params }) {
   if (!result.data) notFound();
 
   const project = result.data;
+  const terms = await loadTermsFor('PROJECT', project.id);
 
   return (
     <article>
+      <StructuredData
+        data={[
+          creativeWorkSchema({
+            name: project.title,
+            url: absoluteUrl(`/projects/${project.slug}`),
+            description: project.summary,
+            dateCreated: project.startDate,
+            keywords: terms.map((term) => term.name),
+            codeRepository: project.repositoryUrl,
+          }),
+          breadcrumbSchema([
+            { name: publicCopy.labels.home, url: absoluteUrl('/') },
+            { name: publicCopy.sections.projects, url: absoluteUrl('/projects') },
+            { name: project.title, url: absoluteUrl(`/projects/${project.slug}`) },
+          ]),
+        ]}
+      />
+
       <PageHeader title={project.title} intro={project.summary} />
 
       <MetaList
@@ -86,6 +112,12 @@ export default async function ProjectDetailPage(props: { params: Params }) {
       {project.technologies.length > 0 ? (
         <Section id="project-technologies" title={publicCopy.labels.technologies}>
           <TagList tags={project.technologies} label={publicCopy.labels.technologies} />
+        </Section>
+      ) : null}
+
+      {terms.length > 0 ? (
+        <Section id="project-terms" title={publicCopy.labels.topics}>
+          <TermChips terms={terms} label={publicCopy.labels.topics} />
         </Section>
       ) : null}
 

@@ -77,6 +77,14 @@ export const contentEntities = {
     searchColumns: ['degree_name', 'field_of_study', 'thesis_title', 'description'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [
+      {
+        table: 'education_taxonomy',
+        localColumn: 'education_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   experience: {
     table: 'experience',
@@ -94,6 +102,14 @@ export const contentEntities = {
     searchColumns: ['role_title', 'description', 'achievements'],
     defaultSort: { column: 'start_date', direction: 'desc' },
     publishable: true,
+    relations: [
+      {
+        table: 'experience_taxonomy',
+        localColumn: 'experience_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   role: {
     table: 'role',
@@ -132,6 +148,12 @@ export const contentEntities = {
         localColumn: 'research_project_id',
         remoteColumn: 'research_area_id',
         inputKey: 'researchAreaIds',
+      },
+      {
+        table: 'research_project_taxonomy',
+        localColumn: 'research_project_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
       },
     ],
   },
@@ -174,6 +196,12 @@ export const contentEntities = {
         remoteColumn: 'publication_id',
         inputKey: 'publicationIds',
       },
+      {
+        table: 'project_taxonomy',
+        localColumn: 'project_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
     ],
   },
   publication: {
@@ -199,6 +227,14 @@ export const contentEntities = {
     defaultSort: { column: 'start_date', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    relations: [
+      {
+        table: 'publication_taxonomy',
+        localColumn: 'publication_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   skill: {
     table: 'skill',
@@ -214,6 +250,14 @@ export const contentEntities = {
     searchColumns: ['name', 'description'],
     defaultSort: { column: 'display_order', direction: 'asc' },
     publishable: true,
+    relations: [
+      {
+        table: 'skill_taxonomy',
+        localColumn: 'skill_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   achievement: {
     table: 'achievement',
@@ -236,6 +280,12 @@ export const contentEntities = {
         remoteColumn: 'project_id',
         inputKey: 'relatedProjectIds',
       },
+      {
+        table: 'achievement_taxonomy',
+        localColumn: 'achievement_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
     ],
   },
   article: {
@@ -255,6 +305,14 @@ export const contentEntities = {
     defaultSort: { column: 'created_at', direction: 'desc' },
     slugColumn: 'slug',
     publishable: true,
+    relations: [
+      {
+        table: 'article_taxonomy',
+        localColumn: 'article_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   timeline_entry: {
     table: 'timeline_entry',
@@ -334,6 +392,14 @@ export const contentEntities = {
     defaultSort: { column: 'display_order', direction: 'asc' },
     slugColumn: 'slug',
     publishable: true,
+    relations: [
+      {
+        table: 'page_taxonomy',
+        localColumn: 'page_id',
+        remoteColumn: 'term_id',
+        inputKey: 'taxonomyTermIds',
+      },
+    ],
   },
   page_section: {
     table: 'page_section',
@@ -370,6 +436,61 @@ export const contentEntities = {
     searchColumns: ['label', 'destination'],
     defaultSort: { column: 'display_order', direction: 'asc' },
     publishable: false,
+  },
+  /**
+   * The discovery layer (§17, §18, §26, §51). These three are managed like any other record:
+   * the same list, form, revision history and audit trail, without a bespoke screen.
+   */
+  taxonomy_term: {
+    table: 'taxonomy_term',
+    label: 'Taxonomy term',
+    columns: {
+      kind: 'kind',
+      name: 'name',
+      slug: 'slug',
+      description: 'description',
+      parentId: 'parent_id',
+      displayOrder: 'display_order',
+      isFeatured: 'is_featured',
+    },
+    searchColumns: ['name', 'slug', 'description'],
+    defaultSort: { column: 'display_order', direction: 'asc' },
+    slugColumn: 'slug',
+    publishable: false,
+    softDelete: true,
+  },
+  redirect: {
+    table: 'redirect',
+    label: 'Redirect',
+    columns: {
+      fromPath: 'from_path',
+      toPath: 'to_path',
+      kind: 'kind',
+      reason: 'reason',
+      isActive: 'is_active',
+    },
+    searchColumns: ['from_path', 'to_path', 'reason'],
+    defaultSort: { column: 'from_path', direction: 'asc' },
+    publishable: false,
+    softDelete: true,
+  },
+  seo_record: {
+    table: 'seo_record',
+    label: 'SEO record',
+    columns: {
+      path: 'path',
+      title: 'title',
+      description: 'description',
+      ogTitle: 'og_title',
+      ogDescription: 'og_description',
+      ogMediaId: 'og_media_id',
+      canonicalOverride: 'canonical_override',
+      robotsPolicy: 'robots_policy',
+    },
+    searchColumns: ['path', 'title', 'description'],
+    defaultSort: { column: 'path', direction: 'asc' },
+    publishable: false,
+    softDelete: true,
   },
   document: {
     table: 'document',

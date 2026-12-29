@@ -22,6 +22,8 @@ const ROUTES: Array<{ file: string; section?: string }> = [
   { file: 'timeline/page.tsx', section: 'TIMELINE' },
   { file: 'contact/page.tsx', section: 'CONTACT' },
   { file: 'pages/[slug]/page.tsx' },
+  { file: 'search/page.tsx', section: 'SEARCH' },
+  { file: '[...path]/route.ts' },
   { file: 'not-found.tsx' },
 ];
 

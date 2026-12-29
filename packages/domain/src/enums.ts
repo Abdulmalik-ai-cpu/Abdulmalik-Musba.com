@@ -96,6 +96,24 @@ export type SiteSection = (typeof siteSectionValues)[number];
 export const robotsPolicyValues = ['INDEX', 'NOINDEX'] as const;
 export type RobotsPolicy = (typeof robotsPolicyValues)[number];
 
+/**
+ * The reusable vocabulary kinds (§18). Research areas keep their own register (§27); every other
+ * shared list lives in `taxonomy_term`, separated by this enum rather than by table.
+ */
+export const taxonomyKindValues = [
+  'CATEGORY',
+  'TAG',
+  'TOPIC',
+  'TECHNOLOGY',
+  'INDUSTRY',
+  'CONTENT_TYPE',
+] as const;
+export type TaxonomyKind = (typeof taxonomyKindValues)[number];
+
+/** 301 for a permanent move, 302 for a temporary one (§51). */
+export const redirectKindValues = ['PERMANENT', 'TEMPORARY'] as const;
+export type RedirectKind = (typeof redirectKindValues)[number];
+
 export const biographyKindValues = ['SHORT', 'LONG'] as const;
 export type BiographyKind = (typeof biographyKindValues)[number];
 

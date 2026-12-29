@@ -13,6 +13,9 @@ import {
   TagList,
 } from '@/components/public/primitives';
 import { PublicationCard } from '@/components/public/record-cards';
+import { SearchForm } from '@/components/public/search-form';
+import { StructuredData } from '@/components/public/structured-data';
+import { TermChips } from '@/components/public/term-chips';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { SiteNav } from '@/components/public/site-nav';
@@ -378,5 +381,58 @@ describe('public components (§75)', () => {
 
     expect(markup).toContain('aria-label="Projects"');
     expect(markup).toContain('<li>');
+  });
+});
+
+describe('search and discovery components (§17, §18, §26)', () => {
+  it('submits search as a plain GET request with the query in the URL', () => {
+    const markup = html(<SearchForm query="retrieval" term={null} />);
+
+    expect(markup).toContain('action="/search"');
+    expect(markup).toContain('method="get"');
+    expect(markup).toContain('name="q"');
+    expect(markup).toContain('value="retrieval"');
+    expect(markup).not.toContain('name="term"');
+  });
+
+  it('keeps an active term filter on the next search', () => {
+    const markup = html(<SearchForm query="" term="knowledge-graph" />);
+
+    expect(markup).toContain('<input type="hidden" name="term" value="knowledge-graph"/>');
+  });
+
+  it('links every term chip into the search page', () => {
+    const term = (id: string, name: string, slug: string) => ({
+      id,
+      kind: 'TAG' as const,
+      name,
+      slug,
+      description: null,
+      parentId: null,
+      displayOrder: 0,
+      isFeatured: false,
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+    });
+
+    const markup = html(
+      <TermChips terms={[term('1', 'Knowledge graph', 'knowledge-graph')]} label="Tags" />,
+    );
+
+    expect(markup).toContain('href="/search?term=knowledge-graph"');
+    expect(markup).toContain('Knowledge graph');
+    expect(markup).toContain('rel="tag"');
+  });
+
+  it('renders JSON-LD and cannot be closed by a stored title', () => {
+    const markup = html(
+      <StructuredData
+        data={{ '@type': 'Thing', name: 'Safe </script><script>alert(1)</script>' }}
+      />,
+    );
+
+    expect(markup).toContain('type="application/ld+json"');
+    expect(markup).not.toContain('</script><script>alert(1)');
+    expect(markup).toContain('\\u003c/script');
   });
 });

@@ -4,10 +4,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHeader, Prose } from '@/components/public/primitives';
 import { ContentUnavailable } from '@/components/public/states';
+import { StructuredData } from '@/components/public/structured-data';
+import { TermChips } from '@/components/public/term-chips';
 import { mediaAltText, mediaUrl } from '@/lib/media';
 import { publicCopy } from '@/lib/public-copy';
 import { loadArticle } from '@/lib/public-content';
+import { loadTermsFor } from '@/lib/public-discovery';
 import { requireSection } from '@/lib/public-guard';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { articleSchema, breadcrumbSchema } from '@/lib/structured-data';
 
 type Params = Promise<{ slug: string }>;
 
@@ -19,13 +24,17 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
   if (!article) return { title: publicCopy.sections.writing };
 
   const cover = mediaUrl(article.coverMedia);
+  const published = article.publishedAt ?? article.scheduledFor;
 
-  return {
+  return pageMetadata({
+    path: `/writing/${article.slug}`,
     title: article.title,
-    description: article.excerpt ?? undefined,
-    alternates: { canonical: `/writing/${article.slug}` },
-    openGraph: cover ? { images: [{ url: cover }] } : undefined,
-  };
+    description: article.excerpt,
+    imageUrl: cover,
+    type: 'article',
+    publishedTime: published,
+    modifiedTime: article.updatedAt,
+  });
 }
 
 export default async function ArticlePage(props: { params: Params }) {
@@ -39,9 +48,28 @@ export default async function ArticlePage(props: { params: Params }) {
   const article = result.data;
   const coverUrl = mediaUrl(article.coverMedia);
   const published = article.publishedAt ?? article.scheduledFor;
+  const terms = await loadTermsFor('ARTICLE', article.id);
 
   return (
     <article>
+      <StructuredData
+        data={[
+          articleSchema({
+            title: article.title,
+            url: absoluteUrl(`/writing/${article.slug}`),
+            description: article.excerpt,
+            datePublished: published,
+            dateModified: article.updatedAt,
+            imageUrl: coverUrl,
+          }),
+          breadcrumbSchema([
+            { name: publicCopy.labels.home, url: absoluteUrl('/') },
+            { name: publicCopy.sections.writing, url: absoluteUrl('/writing') },
+            { name: article.title, url: absoluteUrl(`/writing/${article.slug}`) },
+          ]),
+        ]}
+      />
+
       <PageHeader title={article.title} intro={article.excerpt} />
 
       <p className="article-meta">
@@ -63,6 +91,8 @@ export default async function ArticlePage(props: { params: Params }) {
       ) : null}
 
       <Prose markdown={article.contentMd} className="prose--article" />
+
+      {terms.length > 0 ? <TermChips terms={terms} label={publicCopy.labels.topics} /> : null}
 
       <p className="section__cta">
         <Link className="button button--quiet" href="/writing">

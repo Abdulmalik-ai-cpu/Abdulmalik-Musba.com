@@ -3,9 +3,12 @@ import { headers } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
+import { StructuredData } from '@/components/public/structured-data';
 import { publicMediaUrl } from '@/lib/media';
 import { publicCopy } from '@/lib/public-copy';
 import { loadPublicShell } from '@/lib/public-site';
+import { absoluteUrl } from '@/lib/seo';
+import { webSiteSchema } from '@/lib/structured-data';
 import './public.css';
 
 /**
@@ -55,6 +58,15 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         logoUrl={shell.logoMediaId ? publicMediaUrl(shell.logoMediaId) : null}
         navigation={shell.navigation}
         currentPath={currentPath}
+      />
+
+      <StructuredData
+        data={webSiteSchema({
+          name: shell.siteName,
+          url: absoluteUrl('/'),
+          description: shell.description,
+          searchPath: '/search',
+        })}
       />
 
       <main id="main" className="container site-main" tabIndex={-1}>

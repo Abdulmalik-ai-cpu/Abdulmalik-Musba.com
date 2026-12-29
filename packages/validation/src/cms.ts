@@ -51,6 +51,7 @@ export const pageInputSchema = z.object({
   heroCtaLabel: optionalTextSchema(120),
   heroCtaDestination: nullableDestination,
   displayOrder,
+  taxonomyTermIds: z.array(z.uuid()).default([]),
 });
 
 export const pageSectionInputSchema = z.object({

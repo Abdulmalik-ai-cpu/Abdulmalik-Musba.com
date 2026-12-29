@@ -1,5 +1,7 @@
 import type {
   AchievementKind,
+  RedirectKind,
+  TaxonomyKind,
   DocumentKind,
   EducationLevel,
   NavigationMenu,
@@ -271,4 +273,72 @@ export interface Revision extends Identified {
   publishState: string | null;
   editorEmail: string | null;
   createdAt: string;
+}
+
+export interface TaxonomyTerm extends Identified {
+  kind: TaxonomyKind;
+  name: string;
+  slug: string;
+  description: string | null;
+  parentId: string | null;
+  displayOrder: number;
+  isFeatured: boolean;
+}
+
+/** The public path family a content type publishes under (§50). */
+export const taxonomyEntityPaths = {
+  PROJECT: '/projects',
+  PUBLICATION: '/publications',
+  ARTICLE: '/writing',
+  RESEARCH_PROJECT: '/research',
+  EXPERIENCE: '/experience',
+  EDUCATION: '/education',
+  ACHIEVEMENT: '/achievements',
+  SKILL: '/skills',
+  PAGE: '/pages',
+} as const;
+
+export type TaxonomyEntityType = keyof typeof taxonomyEntityPaths;
+
+/** One row of the permanent-link ledger (§51). */
+export interface Redirect extends Identified, Timestamped {
+  fromPath: string;
+  toPath: string;
+  kind: RedirectKind;
+  reason: string | null;
+  isActive: boolean;
+  hitCount: number;
+  lastHitAt: string | null;
+}
+
+/** A per-page metadata override (§26, §89). A missing row means "render your own defaults". */
+export interface SeoRecord extends Identified, Timestamped {
+  path: string;
+  title: string | null;
+  description: string | null;
+  ogTitle: string | null;
+  ogDescription: string | null;
+  ogMediaId: string | null;
+  canonicalOverride: string | null;
+  robotsPolicy: RobotsPolicy | null;
+}
+
+/** A public search result (§17). `href` is resolved in SQL-free form so the layer above owns URLs. */
+export interface SearchHit {
+  id: string;
+  entityType: TaxonomyEntityType;
+  title: string;
+  summary: string | null;
+  slug: string | null;
+  occurredOn: string | null;
+  rank: number;
+  /** Term names attached to the record, in display order. */
+  terms: string[];
+}
+
+/** One URL offered to crawlers (§26). */
+export interface SitemapEntry {
+  path: string;
+  lastModified: string;
+  priority: number;
 }

@@ -5,11 +5,15 @@ import { ContentUnavailable } from '@/components/public/states';
 import { publicCopy } from '@/lib/public-copy';
 import { loadProjects } from '@/lib/public-content';
 import { requireSection } from '@/lib/public-guard';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: publicCopy.sections.projects,
-  alternates: { canonical: '/projects' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: '/projects',
+    title: publicCopy.sections.projects,
+    description: publicCopy.pageIntro.projects,
+  });
+}
 
 export default async function ProjectsPage() {
   await requireSection('PROJECTS');

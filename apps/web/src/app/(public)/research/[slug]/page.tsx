@@ -3,9 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MetaList, PageHeader, Prose, Section, TagList } from '@/components/public/primitives';
 import { ContentUnavailable } from '@/components/public/states';
+import { StructuredData } from '@/components/public/structured-data';
+import { TermChips } from '@/components/public/term-chips';
 import { publicCopy } from '@/lib/public-copy';
 import { loadResearchDetail } from '@/lib/public-content';
+import { loadTermsFor } from '@/lib/public-discovery';
 import { requireSection } from '@/lib/public-guard';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { breadcrumbSchema, creativeWorkSchema } from '@/lib/structured-data';
 import { formatPeriod } from '@portfolio/utilities';
 
 type Params = Promise<{ slug: string }>;
@@ -17,11 +22,13 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
 
   if (!research) return { title: publicCopy.sections.research };
 
-  return {
+  return pageMetadata({
+    path: `/research/${research.slug}`,
     title: research.title,
-    description: research.summary ?? undefined,
-    alternates: { canonical: `/research/${research.slug}` },
-  };
+    description: research.summary,
+    type: 'article',
+    modifiedTime: research.updatedAt,
+  });
 }
 
 export default async function ResearchDetailPage(props: { params: Params }) {
@@ -33,9 +40,27 @@ export default async function ResearchDetailPage(props: { params: Params }) {
   if (!result.data) notFound();
 
   const research = result.data;
+  const terms = await loadTermsFor('RESEARCH_PROJECT', research.id);
 
   return (
     <article>
+      <StructuredData
+        data={[
+          creativeWorkSchema({
+            name: research.title,
+            url: absoluteUrl(`/research/${research.slug}`),
+            description: research.summary,
+            dateCreated: research.startDate,
+            keywords: terms.map((term) => term.name),
+          }),
+          breadcrumbSchema([
+            { name: publicCopy.labels.home, url: absoluteUrl('/') },
+            { name: publicCopy.sections.research, url: absoluteUrl('/research') },
+            { name: research.title, url: absoluteUrl(`/research/${research.slug}`) },
+          ]),
+        ]}
+      />
+
       <PageHeader title={research.title} intro={research.summary} />
 
       <MetaList
@@ -51,6 +76,8 @@ export default async function ResearchDetailPage(props: { params: Params }) {
           label={publicCopy.sections.research}
         />
       ) : null}
+
+      {terms.length > 0 ? <TermChips terms={terms} label={publicCopy.labels.topics} /> : null}
 
       <Prose markdown={research.description} />
 

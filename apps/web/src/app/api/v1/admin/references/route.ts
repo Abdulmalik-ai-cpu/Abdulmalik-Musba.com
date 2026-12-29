@@ -22,6 +22,7 @@ const REFERENCE_SOURCES = {
   document: { table: 'document', label: 'title', order: 'title' },
   person: { table: 'person', label: 'full_name', order: 'full_name' },
   media: { table: 'media_asset', label: 'coalesce(title, file_name)', order: 'created_at desc' },
+  taxonomy_term: { table: 'taxonomy_term', label: 'name', order: 'kind, name' },
 } as const;
 
 type ReferenceKind = keyof typeof REFERENCE_SOURCES;
