@@ -525,28 +525,17 @@ interface PublicationRow extends TimeAwareRow {
   updatedAt: Date;
 }
 
-export async function listPublicPublications(
-  db: SqlExecutor,
-  options: ListOptions = {},
-): Promise<Publication[]> {
-  const result = await db.query<PublicationRow>(
-    `select
-       p.id, p.title, p.slug, p.publication_type as "publicationType", p.venue, p.publisher,
-       p.doi, p.abstract, p.keywords, p.authors, p.citation_text as "citationText",
-       p.external_url as "externalUrl", p.document_id as "documentId",
-       p.start_date as "startDate", p.end_date as "endDate", p.is_current as "isCurrent",
-       p.display_order as "displayOrder", p.visibility, p.is_featured as "isFeatured",
-       p.evidence_url as "evidenceUrl", p.created_at as "createdAt", p.updated_at as "updatedAt"
-     from publication p
-     where p.visibility = 'PUBLIC' and p.deleted_at is null
-       and ${publishedNow('p')}
-       and ($2::boolean is false or p.is_featured)
-     order by p.is_featured desc, p.start_date desc, p.display_order asc
-     limit $1`,
-    [resolveLimit(options), options.featuredOnly ?? false],
-  );
+const publicationSelect = `select
+  p.id, p.title, p.slug, p.publication_type as "publicationType", p.venue, p.publisher,
+  p.doi, p.abstract, p.keywords, p.authors, p.citation_text as "citationText",
+  p.external_url as "externalUrl", p.document_id as "documentId",
+  p.start_date as "startDate", p.end_date as "endDate", p.is_current as "isCurrent",
+  p.display_order as "displayOrder", p.visibility, p.is_featured as "isFeatured",
+  p.evidence_url as "evidenceUrl", p.created_at as "createdAt", p.updated_at as "updatedAt"
+from publication p`;
 
-  return result.rows.map((row) => ({
+function toPublication(row: PublicationRow): Publication {
+  return {
     id: row.id,
     title: row.title,
     slug: row.slug,
@@ -563,7 +552,39 @@ export async function listPublicPublications(
     ...timeAware(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  }));
+  };
+}
+
+export async function listPublicPublications(
+  db: SqlExecutor,
+  options: ListOptions = {},
+): Promise<Publication[]> {
+  const result = await db.query<PublicationRow>(
+    `${publicationSelect}
+     where p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
+       and ($2::boolean is false or p.is_featured)
+     order by p.is_featured desc, p.start_date desc, p.display_order asc
+     limit $1`,
+    [resolveLimit(options), options.featuredOnly ?? false],
+  );
+
+  return result.rows.map(toPublication);
+}
+
+export async function getPublicPublicationBySlug(
+  db: SqlExecutor,
+  slug: string,
+): Promise<Publication | null> {
+  const result = await db.query<PublicationRow>(
+    `${publicationSelect}
+     where p.slug = $1 and p.visibility = 'PUBLIC' and p.deleted_at is null
+       and ${publishedNow('p')}
+     limit 1`,
+    [slug],
+  );
+  const row = result.rows[0];
+  return row ? toPublication(row) : null;
 }
 
 interface SkillRow extends TimeAwareRow {

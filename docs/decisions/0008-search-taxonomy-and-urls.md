@@ -19,7 +19,7 @@ visibility rules the pages already enforce.
 
 `packages/database/src/repositories/search.ts` runs one query per search over a stored
 `search_vector` column on each public content table (`project`, `publication`, `article`,
-`research_project`, `experience`, `education`, `achievement`, `skill`, `page`). The vectors are
+`research_project`, `experience`, `education`, `achievement`, `skill`). The vectors are
 generated columns built from immutable functions, so they maintain themselves on write and the GIN
 index cannot fall out of date. There is no second index, no external search service and no
 denormalised copy: a record the public pages refuse to render cannot appear in results.
@@ -57,7 +57,9 @@ invents one.
 
 `structured-data.ts` emits JSON-LD as data, never as pasted strings: `Person` and `WebSite` (with
 `SearchAction`) site-wide, then `BlogPosting`, `ScholarlyArticle`, `CreativeWork` and
-`BreadcrumbList` per page type. The builders are pure and tested; the React component only
+`BreadcrumbList` per page type. Publications have their own `/publications/<slug>` detail page so
+the `ScholarlyArticle` payload has a canonical URL, and search hits link there instead of to the
+publisher. The builders are pure and tested; the React component only
 serialises them.
 
 ### Search pages are NOINDEX, and the sitemap is built from the same rules
@@ -70,8 +72,8 @@ appears without a rebuild. `lib/crawl.ts` builds both as pure functions so the p
 a URL is offered only when its section is enabled and its `seo_record` neither marks it NOINDEX nor
 canonicalises it elsewhere. Section pages carry the newest content date rather than "now" —
 claiming the whole site changed on every crawl is a lie crawlers learn to ignore. `robots.txt`
-refuses `/admin`, `/admin/`, `/api/` and `/search`, and refuses everything when the site switch is
-NOINDEX.
+refuses `/admin`, `/admin/`, `/preview`, `/api/` and `/search`, and refuses everything when the
+site switch is NOINDEX.
 
 ### Redirects are a ledger, and the answer is a real 301
 
@@ -84,15 +86,16 @@ Paths are compared in one normalised form (`normalisePath` in `@portfolio/domain
 lower-cased, one leading slash, no trailing slash. `/Projects/My-Thing/` and `/projects/my-thing`
 are the same URL, and the ledger stores one shape.
 
-The redirect itself is served by the catch-all route handler
-`app/(public)/[...path]/route.ts`, which walks the ledger up to four hops and answers `301` for
-`PERMANENT` and `302` for `TEMPORARY`. A page component cannot do this: Next.js reserves
-`redirect()` and `permanentRedirect()` for framework navigations and emits `307`/`308`, which is not
-the status the requirement names. A route handler can set the status directly, and the build keeps
-static pages and the catch-all in the same tree — a real page always wins over the catch-all.
+The redirect itself is served in two places. `middleware.ts` (Node runtime) resolves detail paths
+such as `/projects/old-slug` or `/publications/old-paper` before Next.js routes them to the
+dynamic page, and
+`app/(public)/[...path]/route.ts` walks the ledger up to four hops for section and unknown paths.
+Both answer `301` for `PERMANENT` and `302` for `TEMPORARY`. A page component cannot do this:
+Next.js reserves `redirect()` and `permanentRedirect()` for framework navigations and emits
+`307`/`308`, which is not the status the requirement names.
 
-When no redirect matches, the handler answers 404 with a short branded document and `noindex`; the
-React `not-found.tsx` still covers paths that reach a real route with a missing record.
+When no redirect matches, the catch-all answers 404 with a short branded document and `noindex`;
+the React `not-found.tsx` still covers paths that reach a real route with a missing record.
 
 ### Everything degrades
 

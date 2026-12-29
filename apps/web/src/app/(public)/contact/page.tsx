@@ -1,3 +1,4 @@
+import { getServerEnv } from '@portfolio/config';
 import type { Metadata } from 'next';
 import { ContactPanel } from '@/components/public/contact-panel';
 import { PageHeader } from '@/components/public/primitives';
@@ -34,7 +35,12 @@ export default async function ContactPage() {
     <>
       <PageHeader title={publicCopy.sections.contact} intro={person.shortIntro} />
 
-      <ContactPanel email={email} profiles={externalProfiles} links={links} />
+      <ContactPanel
+        email={email}
+        profiles={externalProfiles}
+        links={links}
+        turnstileSiteKey={getServerEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null}
+      />
     </>
   );
 }

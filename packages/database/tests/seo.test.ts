@@ -70,6 +70,21 @@ describe('redirect ledger (§51)', () => {
     });
   });
 
+  it('writes a permanent redirect when a publication slug changes', async () => {
+    const publicationId = await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({ slug: 'old-paper' }),
+    );
+
+    await updateContent(pool, 'publication', publicationId, { slug: 'new-paper' }, actor);
+
+    expect(await resolveRedirect(pool, '/publications/old-paper')).toEqual({
+      toPath: '/publications/new-paper',
+      kind: 'PERMANENT',
+    });
+  });
+
   it('does not write a redirect when the slug is unchanged', async () => {
     const projectId = await insertRow(
       pool,
@@ -165,14 +180,22 @@ describe('sitemap rows (§26)', () => {
         published_at: new Date('2024-03-01T00:00:00Z'),
       }),
     );
+    await insertRow(pool, 'publication', fixtures.publication({ slug: 'public-paper' }));
+    await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({ slug: 'private-paper', visibility: 'PRIVATE' }),
+    );
 
     const paths = (await listContentSitemapRows(pool)).map((row) => row.path);
 
     expect(paths).toContain('/projects/public-project');
     expect(paths).toContain('/research/public-research');
     expect(paths).toContain('/writing/public-article');
+    expect(paths).toContain('/publications/public-paper');
     expect(paths).not.toContain('/projects/private-project');
     expect(paths).not.toContain('/projects/draft-project');
+    expect(paths).not.toContain('/publications/private-paper');
   });
 
   it('omits managed pages that are only the home or about page', async () => {

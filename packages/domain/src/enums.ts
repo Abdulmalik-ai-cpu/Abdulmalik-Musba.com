@@ -228,3 +228,53 @@ export const documentKindValues = [
   'OTHER',
 ] as const;
 export type DocumentKind = (typeof documentKindValues)[number];
+
+/** Contact inbox lifecycle (§43). */
+export const contactStatusValues = [
+  'NEW',
+  'READ',
+  'IN_PROGRESS',
+  'RESPONDED',
+  'ARCHIVED',
+  'SPAM',
+] as const;
+export type ContactStatus = (typeof contactStatusValues)[number];
+
+export const contactAttemptOutcomeValues = [
+  'ACCEPTED',
+  'RATE_LIMITED',
+  'HONEYPOT',
+  'TOO_FAST',
+  'TURNSTILE_FAILED',
+  'INVALID',
+] as const;
+export type ContactAttemptOutcome = (typeof contactAttemptOutcomeValues)[number];
+
+/** Notification categories and delivery channels (§44, §56). */
+export const notificationKindValues = [
+  'CONTACT_SUBMISSION',
+  'PUBLISHING_EVENT',
+  'SECURITY_ALERT',
+  'INTEGRATION_FAILURE',
+  'BACKUP_STATUS',
+  'SYSTEM_HEALTH',
+] as const;
+export type NotificationKind = (typeof notificationKindValues)[number];
+
+export const notificationChannelValues = ['IN_APP', 'EMAIL', 'WEBHOOK'] as const;
+export type NotificationChannel = (typeof notificationChannelValues)[number];
+
+export const deliveryStatusValues = ['PENDING', 'SENT', 'FAILED', 'SKIPPED'] as const;
+export type DeliveryStatus = (typeof deliveryStatusValues)[number];
+
+/** Adapters that are actually built; AI, MCP, SDK and CLI remain post-MVP (§96-§101). */
+export const integrationKindValues = ['EMAIL', 'ANALYTICS', 'WEBHOOK'] as const;
+export type IntegrationKind = (typeof integrationKindValues)[number];
+
+export const integrationStatusValues = [
+  'CONNECTED',
+  'DISCONNECTED',
+  'MISCONFIGURED',
+  'ERROR',
+] as const;
+export type IntegrationStatus = (typeof integrationStatusValues)[number];

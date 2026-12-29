@@ -135,8 +135,9 @@ settings, the audit log, the security panel and the private-data view.
 ## Public website (Group D)
 
 Every public route is server-rendered from published content only (§20, §23): `/`, `/about`,
-`/education`, `/experience`, `/research`, `/projects`, `/publications`, `/skills`, `/achievements`,
-`/writing` with article pages, `/timeline`, `/contact` and the managed `/pages/<slug>` route.
+`/education`, `/experience`, `/research`, `/projects`, `/publications` with publication pages,
+`/skills`, `/achievements`, `/writing` with article pages, `/timeline`, `/contact` and the managed
+`/pages/<slug>` route.
 
 - **Published content only.** Repositories filter visibility, soft deletion and the publishing
   gate; a section switched off in the CMS drops out of the navigation and its route answers 404.
@@ -168,7 +169,8 @@ changes keeps working through a recorded 301 (§50, §51).
   `app/sitemap.ts` / `app/robots.ts` render them per request. `/search` is NOINDEX; the portal and
   the API are refused.
 - **Redirect ledger.** `redirect` rows record old paths — a slug rename writes one automatically —
-  and the catch-all route handler answers `301` for `PERMANENT` and `302` for `TEMPORARY`.
+  and middleware (for detail URLs) or the catch-all route handler (for section and unknown paths)
+  answers `301` for `PERMANENT` and `302` for `TEMPORARY`.
 
 ## Database
 

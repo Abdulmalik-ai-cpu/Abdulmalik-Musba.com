@@ -45,6 +45,9 @@ export const publicCopy = {
     home: 'Home',
     publisher: 'Publisher',
     doi: 'DOI',
+    citation: 'Citation',
+    publicationLinks: 'Publication links',
+    externalLink: 'External link',
     document: 'Document',
     repository: 'Source code',
     liveSite: 'Live site',
@@ -88,6 +91,25 @@ export const publicCopy = {
     researchInterests: 'Research interests',
     contact: 'Contact',
     search: 'Search',
+  },
+
+  contactForm: {
+    heading: 'Send a message',
+    intro:
+      'Use this form to contact the owner directly. Your message is stored securely and is visible only in the owner’s private admin inbox.',
+    name: 'Your name',
+    email: 'Your email address',
+    subject: 'Subject',
+    message: 'Message',
+    submit: 'Send message',
+    sending: 'Sending…',
+    success:
+      'Thank you. Your message was received. The owner will reply to the email address you provided if a response is needed.',
+    invalid: 'Please check the fields and try again.',
+    rateLimited: 'Too many messages have been sent from this connection. Please try again later.',
+    unavailable: 'The message could not be sent right now. Please try again in a moment.',
+    privacy:
+      'The form stores your name, email address, subject and message so the owner can reply. It does not set analytics cookies.',
   },
 
   search: {

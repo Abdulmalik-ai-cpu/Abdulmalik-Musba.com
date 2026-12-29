@@ -24,8 +24,10 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
         </p>
         <nav className="admin-nav" aria-label="Super Admin shortcuts">
           <Link href="/admin">Dashboard</Link>
+          <Link href="/admin/messages">Messages</Link>
           <Link href="/admin/media">Media</Link>
           <Link href="/admin/profile">Profile</Link>
+          <Link href="/admin/analytics">Analytics</Link>
           <Link href="/admin/security">Security</Link>
           <Link href="/admin/audit">Audit log</Link>
           <Link href="/" target="_blank" rel="noreferrer">
@@ -79,6 +81,30 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
               </li>
               <li>
                 <Link href="/admin/settings">Settings and theme</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Messages">
+            <h2>Messages</h2>
+            <ul className="portal-menu">
+              <li>
+                <Link href="/admin/messages">Contact inbox</Link>
+              </li>
+              <li>
+                <Link href="/admin/notifications">Notifications</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Insights and integrations">
+            <h2>Insights</h2>
+            <ul className="portal-menu">
+              <li>
+                <Link href="/admin/analytics">Analytics</Link>
+              </li>
+              <li>
+                <Link href="/admin/integrations">Integrations</Link>
               </li>
             </ul>
           </nav>

@@ -119,6 +119,28 @@ describe('public search (§17)', () => {
     expect(kinds).not.toContain('PROJECT');
   });
 
+  it('searches the registered role title of a stint', async () => {
+    const organizationId = await insertRow(pool, 'organization', fixtures.organization());
+    const roleId = await insertRow(
+      pool,
+      'role',
+      fixtures.role({ title: 'Principal Retrieval Architect' }),
+    );
+    await insertRow(
+      pool,
+      'experience',
+      fixtures.experience(organizationId, { role_title: null, role_id: roleId }),
+    );
+
+    const hits = await searchPublicContent(pool, { query: 'Architect' });
+
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({
+      entityType: 'EXPERIENCE',
+      title: 'Principal Retrieval Architect',
+    });
+  });
+
   it('ranks a title match above a body-only match', async () => {
     await insertRow(
       pool,

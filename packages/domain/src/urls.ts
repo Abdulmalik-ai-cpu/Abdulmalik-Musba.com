@@ -7,6 +7,7 @@
 export const entityPublicPaths = {
   project: '/projects',
   research_project: '/research',
+  publication: '/publications',
   article: '/writing',
   page: '/pages',
 } as const;

@@ -4,6 +4,7 @@ import {
   getDefaultPool,
   getPublicArticleBySlug,
   getPublicProjectBySlug,
+  getPublicPublicationBySlug,
   getPublicResearchProjectBySlug,
   getSectionSettings,
   listPublicAchievements,
@@ -104,6 +105,10 @@ export const loadProjectDetail = cache((slug: string): Promise<Loaded<Project | 
 
 export const loadPublications = cache((): Promise<Loaded<Publication[]>> =>
   attempt(() => listPublicPublications(getDefaultPool())),
+);
+
+export const loadPublicationDetail = cache((slug: string): Promise<Loaded<Publication | null>> =>
+  attempt(() => getPublicPublicationBySlug(getDefaultPool(), slug)),
 );
 
 export const loadSkills = cache((): Promise<Loaded<Skill[]>> =>

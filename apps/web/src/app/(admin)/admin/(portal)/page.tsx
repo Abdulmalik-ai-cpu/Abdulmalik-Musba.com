@@ -60,6 +60,18 @@ export default async function DashboardPage() {
   if (figures.totals.pages === 0) {
     attention.push({ text: 'No page has been created yet.', href: '/admin/homepage' });
   }
+  if (figures.totals.newContacts > 0) {
+    attention.push({
+      text: `${figures.totals.newContacts} new contact message${figures.totals.newContacts === 1 ? '' : 's'} waiting.`,
+      href: '/admin/messages?status=NEW',
+    });
+  }
+  if (figures.totals.unreadNotifications > 0) {
+    attention.push({
+      text: `${figures.totals.unreadNotifications} unread notification${figures.totals.unreadNotifications === 1 ? '' : 's'}.`,
+      href: '/admin/notifications',
+    });
+  }
 
   return (
     <>
@@ -103,6 +115,14 @@ export default async function DashboardPage() {
           <div className="metric">
             <span className="small muted">Pages</span>
             <strong>{figures.totals.pages}</strong>
+          </div>
+          <div className="metric">
+            <span className="small muted">Contact messages</span>
+            <strong>{figures.totals.contacts}</strong>
+          </div>
+          <div className="metric">
+            <span className="small muted">Unread notifications</span>
+            <strong>{figures.totals.unreadNotifications}</strong>
           </div>
         </div>
         {promoted.length > 0 && (

@@ -39,6 +39,9 @@ export const loadSeoRecord = cache(async (path: string): Promise<SeoRecord | nul
   }
 });
 
+const DEFAULT_DESCRIPTION =
+  'A long-life personal portfolio of published work, research, writing and achievements.';
+
 export interface PageMetadataInput {
   /** The page's canonical path, e.g. `/projects/graph-search`. */
   path: string;
@@ -55,27 +58,34 @@ export interface PageMetadataInput {
 export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> {
   const [shell, record] = await Promise.all([loadPublicShell(), loadSeoRecord(input.path)]);
 
-  const title = record?.title ?? input.title ?? undefined;
+  const siteName = shell.siteName?.trim() || 'Personal Portfolio';
+  const title = record?.title?.trim() || input.title?.trim() || siteName;
   const description =
-    record?.description ?? input.description ?? shell.description ?? shell.tagline ?? undefined;
+    record?.description?.trim() ||
+    input.description?.trim() ||
+    shell.description?.trim() ||
+    shell.tagline?.trim() ||
+    DEFAULT_DESCRIPTION;
   const image = record?.ogMediaId
     ? publicMediaUrl(record.ogMediaId)
     : (input.imageUrl ?? (shell.shareMediaId ? publicMediaUrl(shell.shareMediaId) : null));
 
-  const canonical = record?.canonicalOverride ?? absoluteUrl(input.path);
+  const canonical = record?.canonicalOverride?.trim() || absoluteUrl(input.path);
+  const ogTitle = record?.ogTitle?.trim() || title;
+  const ogDescription = record?.ogDescription?.trim() || description;
   const index =
     !input.noindex && record?.robotsPolicy !== 'NOINDEX' && shell.robotsPolicy === 'INDEX';
 
   return {
-    title,
+    title: input.path === '/' ? { absolute: title } : title,
     description,
     alternates: { canonical },
     robots: { index, follow: index },
     openGraph: {
       type: input.type ?? 'website',
-      siteName: shell.siteName,
-      title: record?.ogTitle ?? title,
-      description: record?.ogDescription ?? description,
+      siteName,
+      title: ogTitle,
+      description: ogDescription,
       url: canonical,
       images: image ? [{ url: image }] : undefined,
       publishedTime: input.publishedTime ?? undefined,
@@ -83,8 +93,8 @@ export async function pageMetadata(input: PageMetadataInput): Promise<Metadata> 
     },
     twitter: {
       card: image ? 'summary_large_image' : 'summary',
-      title: record?.ogTitle ?? title,
-      description: record?.ogDescription ?? description,
+      title: ogTitle,
+      description: ogDescription,
       images: image ? [image] : undefined,
     },
   };

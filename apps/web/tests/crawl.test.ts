@@ -106,6 +106,7 @@ describe('sitemap (§26)', () => {
         seoRecord({ path: '/about', robotsPolicy: 'NOINDEX' }),
         seoRecord({ path: '/writing/hidden', robotsPolicy: 'NOINDEX' }),
         seoRecord({ path: '/research/moved', canonicalOverride: 'https://elsewhere.test/x' }),
+        seoRecord({ path: '/skills', canonicalOverride: '   ' }),
       ],
     });
 
@@ -114,6 +115,7 @@ describe('sitemap (§26)', () => {
     expect(paths).not.toContain('/writing/hidden');
     expect(paths).not.toContain('/research/moved');
     expect(paths).toContain('/writing');
+    expect(paths).toContain('/skills');
   });
 
   it('stays relative when the deployment does not know its origin', () => {
@@ -134,7 +136,7 @@ describe('robots.txt (§26, §89)', () => {
 
     expect(policy.rules[0]).toMatchObject({
       userAgent: '*',
-      disallow: ['/admin', '/admin/', '/api/', '/search'],
+      disallow: ['/admin', '/admin/', '/preview', '/api/', '/search'],
     });
     expect(policy.sitemap).toBe('https://example.test/sitemap.xml');
     expect(policy.host).toBe('https://example.test');

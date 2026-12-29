@@ -188,6 +188,13 @@ export async function listContentSitemapRows(db: SqlExecutor): Promise<ContentSi
       where a.deleted_at is null and a.visibility = 'PUBLIC'
         and (a.publish_state = 'PUBLISHED' or (a.publish_state = 'SCHEDULED' and a.scheduled_for <= now()))
      union all
+     select '/publications/' || p.slug,
+            to_char(p.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+            0.7::float8
+       from publication p
+      where p.deleted_at is null and p.visibility = 'PUBLIC'
+        and (p.publish_state = 'PUBLISHED' or (p.publish_state = 'SCHEDULED' and p.scheduled_for <= now()))
+     union all
      select '/pages/' || g.slug,
             to_char(g.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
             0.6::float8

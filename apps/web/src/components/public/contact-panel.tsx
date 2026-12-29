@@ -1,6 +1,6 @@
 import type { ExternalProfile } from '@portfolio/domain';
 import { publicCopy, valueLabels } from '@/lib/public-copy';
-import { EmptyState } from './primitives';
+import { ContactForm } from './contact-form';
 
 export interface ContactLink {
   id: string;
@@ -11,27 +11,22 @@ export interface ContactLink {
 }
 
 /**
- * Contact information (§9 Contact). Until the contact form ships, the page offers the channels
- * the owner actually published: a mail address and their professional profiles. Nothing here is
- * a placeholder, and there is no form that silently discards messages.
+ * Contact information and the contact form (§9, §43). The channels shown are the ones the owner
+ * actually published; the form is a real delivery path into the private admin inbox.
  */
 export function ContactPanel({
   email,
   profiles,
   links = [],
   message,
+  turnstileSiteKey,
 }: {
   email: string | null;
   profiles: readonly ExternalProfile[];
   links?: readonly ContactLink[];
   message?: string | null;
+  turnstileSiteKey?: string | null;
 }) {
-  if (!email && profiles.length === 0 && links.length === 0) {
-    return (
-      <EmptyState heading={publicCopy.empty.contact.heading} body={publicCopy.empty.contact.body} />
-    );
-  }
-
   const hasChannels = profiles.length > 0 || links.length > 0;
 
   return (
@@ -72,7 +67,14 @@ export function ContactPanel({
             ))}
           </ul>
         </div>
-      ) : null}
+      ) : (
+        <div className="empty-state">
+          <h2>{publicCopy.empty.contact.heading}</h2>
+          <p className="muted">{publicCopy.empty.contact.body}</p>
+        </div>
+      )}
+
+      <ContactForm turnstileSiteKey={turnstileSiteKey} />
     </div>
   );
 }

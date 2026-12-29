@@ -15,6 +15,7 @@ const ROUTES: Array<{ file: string; section?: string }> = [
   { file: 'projects/page.tsx', section: 'PROJECTS' },
   { file: 'projects/[slug]/page.tsx', section: 'PROJECTS' },
   { file: 'publications/page.tsx', section: 'PUBLICATIONS' },
+  { file: 'publications/[slug]/page.tsx', section: 'PUBLICATIONS' },
   { file: 'skills/page.tsx', section: 'SKILLS' },
   { file: 'achievements/page.tsx', section: 'ACHIEVEMENTS' },
   { file: 'writing/page.tsx', section: 'ARTICLES' },
@@ -41,6 +42,13 @@ describe('public page inventory (§9, §107)', () => {
       expect(source).toContain(`'${section}'`);
     },
   );
+
+  it('builds title, description, canonical and Open Graph data for every public page', () => {
+    for (const { file } of ROUTES.filter((route) => route.file.endsWith('page.tsx'))) {
+      const source = readFileSync(path.join(appDir, file), 'utf8');
+      expect(source, `${file} must use pageMetadata`).toContain('pageMetadata');
+    }
+  });
 
   it('renders every record page through the shared public loader, not the database', () => {
     for (const { file } of ROUTES) {

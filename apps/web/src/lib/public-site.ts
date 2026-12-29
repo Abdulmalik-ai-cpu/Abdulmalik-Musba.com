@@ -10,6 +10,7 @@ import {
 } from '@portfolio/database';
 import type { SiteSection } from '@portfolio/domain';
 import { cache } from 'react';
+import { analyticsEnabled } from '@/lib/integrations';
 import { isSectionEnabled, loadSectionSwitches } from '@/lib/public-content';
 import { filterEnabledNavigation } from '@/lib/public-nav';
 
@@ -35,6 +36,7 @@ export interface PublicShell {
   maintenance: { enabled: boolean; message: string | null };
   themeAccent: string | null;
   robotsPolicy: SiteSetting['robotsPolicy'];
+  analyticsEnabled: boolean;
 }
 
 const EMPTY_MENUS: PublicNavigation = {
@@ -70,10 +72,11 @@ const loadSettings = cache(async (): Promise<SiteSetting | null> => {
  */
 export const loadPublicShell = cache(async (): Promise<PublicShell> => {
   const env = getServerEnv();
-  const [navigation, settings, switches] = await Promise.all([
+  const [navigation, settings, switches, analytics] = await Promise.all([
     loadNavigation(),
     loadSettings(),
     loadSectionSwitches(),
+    analyticsEnabled(),
   ]);
 
   const enabled = (section: SiteSection) => isSectionEnabled(switches, section);
@@ -102,5 +105,6 @@ export const loadPublicShell = cache(async (): Promise<PublicShell> => {
     },
     themeAccent: settings?.themeAccent ?? null,
     robotsPolicy: settings?.robotsPolicy ?? 'INDEX',
+    analyticsEnabled: analytics,
   };
 });

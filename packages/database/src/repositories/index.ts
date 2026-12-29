@@ -6,3 +6,5 @@ export * from './private-profile';
 export * from './taxonomy';
 export * from './search';
 export * from './seo';
+export * from './contact';
+export * from './integrations';

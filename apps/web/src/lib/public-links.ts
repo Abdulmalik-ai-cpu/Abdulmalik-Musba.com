@@ -1,14 +1,15 @@
 import type { SearchHit, SiteSection, TaxonomyEntityType } from '@portfolio/domain';
 
 /**
- * Where a search hit points (§17, §50). Detail routes exist for projects, research and articles;
- * the other types are listed on their section page, so the result links there instead of
- * inventing a URL that would 404.
+ * Where a search hit points (§17, §50). Detail routes exist for projects, research, publications
+ * and articles; the other types are listed on their section page, so the result links there
+ * instead of inventing a URL that would 404.
  */
 const detailPrefix: Partial<Record<TaxonomyEntityType, string>> = {
   PROJECT: '/projects',
   RESEARCH_PROJECT: '/research',
   ARTICLE: '/writing',
+  PUBLICATION: '/publications',
   PAGE: '/pages',
 };
 
@@ -25,7 +26,6 @@ const sectionByType: Record<TaxonomyEntityType, SiteSection | null> = {
 };
 
 const sectionIndex: Partial<Record<TaxonomyEntityType, string>> = {
-  PUBLICATION: '/publications',
   EXPERIENCE: '/experience',
   EDUCATION: '/education',
   ACHIEVEMENT: '/achievements',

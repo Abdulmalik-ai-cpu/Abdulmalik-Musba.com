@@ -1,4 +1,5 @@
 import type { SearchHit } from '@portfolio/domain';
+import { formatDate } from '@portfolio/utilities';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState, PageHeader } from '@/components/public/primitives';
@@ -46,7 +47,7 @@ function ResultItem({ hit }: { hit: SearchHit }) {
         {hit.occurredOn ? (
           <>
             {' · '}
-            <time dateTime={hit.occurredOn}>{hit.occurredOn}</time>
+            <time dateTime={hit.occurredOn}>{formatDate(hit.occurredOn)}</time>
           </>
         ) : null}
       </p>

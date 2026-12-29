@@ -1,12 +1,45 @@
+import { normalisePath } from '@portfolio/domain';
+import { getDefaultPool, resolveRedirect } from '@portfolio/database';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createRequestId, logApiRequest } from '@/lib/observability/access-log';
+
+export const runtime = 'nodejs';
+
+const DETAIL_PATH = /^\/(?:projects|research|publications|writing|pages)\/[^/]+$/;
+
+/**
+ * A renamed detail slug is answered here, before the dynamic page claims the URL. The catch-all
+ * route can only answer paths no page owns, so a 301 for `/projects/old-slug` must happen in
+ * middleware. Only detail paths pay for the lookup; section routes and unknown paths fall through.
+ */
+async function movedDetail(request: NextRequest): Promise<NextResponse | null> {
+  const path = normalisePath(request.nextUrl.pathname);
+  if (!DETAIL_PATH.test(path)) return null;
+
+  try {
+    const redirect = await resolveRedirect(getDefaultPool(), path);
+    if (!redirect) return null;
+    const target = /^https?:\/\//.test(redirect.toPath)
+      ? redirect.toPath
+      : new URL(redirect.toPath, request.nextUrl.origin).toString();
+    return NextResponse.redirect(target, redirect.kind === 'PERMANENT' ? 301 : 302);
+  } catch (error) {
+    console.error('[middleware] redirect lookup failed', {
+      name: error instanceof Error ? error.name : 'Unknown',
+    });
+    return null;
+  }
+}
 
 /**
  * A per-request Content-Security-Policy with a nonce (§36). Next.js reads the nonce from this
  * request header and stamps its inline bootstrap scripts with it, so the policy can stay strict
  * without 'unsafe-inline' for scripts.
  */
-export function middleware(request: NextRequest): NextResponse {
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  const moved = await movedDetail(request);
+  if (moved) return moved;
+
   const nonce = createNonce();
   const requestId = request.headers.get('x-request-id') ?? createRequestId();
 
