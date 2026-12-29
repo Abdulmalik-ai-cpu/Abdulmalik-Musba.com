@@ -100,15 +100,16 @@ images, not invented ones. Back up the bucket separately and rehearse a media re
 ## Deployment options and the Vercel blocker
 
 The confirmed stack is Vercel (D2). The application builds successfully with Next 15 and runs
-with `npm run start` on port 12000. It has **82 route entries** in the production build.
+with `npm run start` on port 12000. It has **89 route entries** in the production build.
 
 The previous Vercel deployment failed with `exceeded_serverless_functions_per_deployment`. The
 team is on the Hobby plan, which limits a deployment to twelve serverless functions; Next’s App
-Router emits a function per route (public pages, admin pages and API handlers). At the time of
-this work the available Vercel token could not find `abdulmalik-musba-com-web` in
-`abdulmalik-ai-cpus-projects`, so there is no current production deployment to describe as
-healthy. This is an infrastructure-plan blocker, not a code failure. It must be resolved by one
-of:
+Router emits a function per route (public pages, admin pages and API handlers). The former
+project was deleted intentionally by the owner, so there is no current production deployment to
+describe as healthy. This is an infrastructure-plan decision, not a code failure. The current
+audit status is recorded in
+[the production readiness audit](../audits/production-readiness.md): deployment is the one
+unverified §132 item. It must be resolved by one of:
 
 1. **Upgrade the Vercel team to a plan whose function limit covers this route count** (the
    conventional fix; no code change), then connect the repository, set the environment variables,

@@ -199,6 +199,20 @@ endpoint also serves. Details and the current Vercel plan blocker are in
 [monitoring](../operations/monitoring-and-health.md), [jobs and caching](../operations/jobs-and-caching.md)
 and [content portability](../operations/content-portability.md).
 
+## Testing and production audit (Group H)
+
+The final proof is executable. `apps/web/tests/group-h-acceptance.test.ts` drives the §133 flow
+through the real route handlers, PostgreSQL repositories, local storage adapter and public server
+components. It covers the §65 visitor, admin, article, project and contact journeys, plus site
+settings and section switches. Other suites provide the unit, integration, security, SEO,
+accessibility and responsive-CSS evidence described in
+[testing](../development/testing.md).
+
+The audit in [production readiness](../audits/production-readiness.md) maps every §132 item to a
+test or live observation. It explicitly leaves production deployment unverified because the
+former Vercel project was deleted by the owner; no local result is presented as a production
+deployment (§131).
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.
@@ -228,11 +242,12 @@ Group A left authentication, sessions, audit logging and the upload pipeline out
 Group B added them; Group C added the portal and the CMS; Group D added the public design system
 and the content pages; Group E added search, sitemaps and structured SEO records; Group F added
 the contact inbox, notifications, analytics and integrations. Still missing by design: the
-operations work in Group G and the production audit in Group H. AI, MCP, SDK and public CLI
-surfaces remain unbuilt. Media storage still runs on the local filesystem adapter until the
-Supabase project exists.
+operations work in Group G and the testing/production audit in Group H. AI, MCP, SDK and public
+CLI surfaces remain unbuilt. Media storage still runs on the local filesystem adapter until the
+Supabase project exists, and production hosting remains an owner decision.
 
 The decisions behind the shape above are recorded one file per decision in
 [`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,
 0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering,
-0008 search and URLs, 0009 contact and integrations.
+0008 search and URLs, 0009 contact and integrations, 0010 infrastructure and operations, and
+0011 testing and production audit.
