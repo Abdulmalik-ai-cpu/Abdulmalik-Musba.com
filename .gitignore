@@ -19,3 +19,6 @@ coverage/
 *.log
 npm-debug.log*
 .storage/
+
+backups/
+exports/

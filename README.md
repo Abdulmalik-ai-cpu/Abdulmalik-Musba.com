@@ -3,9 +3,10 @@
 A long-life personal portfolio platform built as a modular monolith. This repository currently
 implements **Sub-Master A: foundation architecture and data model**, **Sub-Master B: security,
 authentication and privacy**, **Sub-Master C: Super Admin Portal and CMS**, **Sub-Master D: public
-website, design system and brand**, **Sub-Master E: search, SEO, taxonomy and URLs** and
-**Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**. Operations (G)
-and the production audit (H) are next.
+website, design system and brand**, **Sub-Master E: search, SEO, taxonomy and URLs**,
+**Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**, and
+**Sub-Master G: infrastructure, deployment and operations** (code complete; the production
+hosting-plan action is documented as open). The production audit (H) is next.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -57,21 +58,29 @@ npm run db:migrate                # apply every migration
 npm run dev                       # http://localhost:12000
 ```
 
-`npm run verify` runs lint, typecheck, the full test suite and a production build.
+`npm run verify` runs lint, typecheck, the full test suite, a production build and the repository
+credential scan.
 
 ## Commands
 
-| Command              | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `npm run dev`        | Next.js development server on port 12000                       |
-| `npm run build`      | Production build of the web application                        |
-| `npm run start`      | Serve the production build                                     |
-| `npm run lint`       | ESLint across the repository                                   |
-| `npm run typecheck`  | `tsc --noEmit` in every workspace                              |
-| `npm test`           | Vitest unit and integration suites                             |
-| `npm run db:migrate` | Apply pending migrations (transactional, checksummed)          |
-| `npm run db:status`  | List applied and pending migrations                            |
-| `npm run db:reset`   | Drop and rebuild a `dev`/`test` database (`-- --yes` required) |
+| Command                     | Purpose                                                         |
+| --------------------------- | --------------------------------------------------------------- |
+| `npm run dev`               | Next.js development server on port 12000                        |
+| `npm run build`             | Production build of the web application                         |
+| `npm run start`             | Serve the production build                                      |
+| `npm run lint`              | ESLint across the repository                                    |
+| `npm run typecheck`         | `tsc --noEmit` in every workspace                               |
+| `npm test`                  | Vitest unit and integration suites                              |
+| `npm run db:migrate`        | Apply pending migrations (transactional, checksummed)           |
+| `npm run db:status`         | List applied and pending migrations                             |
+| `npm run db:reset`          | Drop and rebuild a `dev`/`test` database (`-- --yes` required)  |
+| `npm run ops:backup`        | Write a checksummed PostgreSQL dump, media archive and manifest |
+| `npm run ops:backup:verify` | Restore a dump into a disposable database and compare counts    |
+| `npm run ops:restore`       | Restore a dump into an explicit target (`--yes` required)       |
+| `npm run ops:jobs`          | Run due scheduled publication and queued webhooks once          |
+| `npm run export:content`    | Write the portable `portfolio-export/v1` JSON                   |
+| `npm run security:check`    | Scan repository text files for committed credentials            |
+| `npm run security:audit`    | Fail on critical production dependency advisories               |
 
 ## Environment variables
 
@@ -205,6 +214,37 @@ than reported as success.
   and the public site sends no events. There are no sample numbers.
 - **AI stays out until built.** No AI assistant, MCP server, SDK or public CLI is exposed. The AI
   boundary in §40–§41 and §96–§98 is designed for, not implemented.
+
+## Infrastructure, deployment and operations (Group G)
+
+Operations are deliberately small: one PostgreSQL database, one application process, one object
+bucket and a tested backup. The owner can see whether the site is healthy without a third-party
+monitoring dependency.
+
+- **Real health.** `/api/health` probes the database, storage, adapters, jobs and recent errors; it
+  answers `503` unless the database is reachable and migrated. `/admin/health` shows the same
+  checks, durations and queue counts behind the session.
+- **Private error ledger.** `error_event` records source, route, method, status, error name,
+  message, digest and request id — never a body, query string, header, cookie or stack trace.
+  A recent error makes health `degraded`.
+- **Verified backup.** `npm run ops:backup` writes a custom PostgreSQL dump, checksum, migration
+  list, content counts and media archive. `npm run ops:backup:verify` restores it into a
+  disposable database and compares the manifest; the `backup-restore` CI job repeats that on
+  PostgreSQL 17. See [backup and recovery](docs/operations/backup-and-restore.md).
+- **Cache that cannot leak.** Public loaders use one `public-content` cache tag. Every CMS,
+  settings, section and identity write invalidates it after commit; unpublishing removes a cached
+  public record. The 60-second TTL is only a safety net.
+- **Portable content.** `/admin/export` and `npm run export:content` write the same
+  `portfolio-export/v1` JSON: content, relationships, media metadata, history and schema versions,
+  without accounts, contact messages, analytics or error rows.
+- **Jobs and environments.** `npm run ops:jobs` drains due scheduled publication and queued
+  webhooks; development, test, staging and production use separate databases and secrets.
+- **Deployment is not claimed as done.** The build has 82 routes and Vercel Hobby allows twelve
+  serverless functions; the previous deployment was refused with
+  `exceeded_serverless_functions_per_deployment`. The pipeline is green locally, and a
+  single-process `Dockerfile` is provided as the portable option. The owner must upgrade the
+  Vercel plan or run the container target before production is reported healthy. See
+  [deployment](docs/operations/deployment.md).
 
 ## Database
 

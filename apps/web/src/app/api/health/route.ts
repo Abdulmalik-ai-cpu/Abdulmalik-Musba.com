@@ -1,29 +1,32 @@
-import {
-  DatabaseNotConfiguredError,
-  checkDatabaseHealth,
-  getDefaultPool,
-} from '@portfolio/database';
 import { NextResponse } from 'next/server';
+import { getSystemHealth } from '@/lib/system-health';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
  * Real health check (§46, §67). Returns 503 unless the database is reachable and every
- * migration has been applied; it never reports a status it has not verified (§131).
+ * migration has been applied; optional services are reported honestly as degraded or not
+ * configured. It never reports a status it has not verified (§131).
  */
 export async function GET() {
   const timestamp = new Date().toISOString();
 
   try {
-    const health = await checkDatabaseHealth(getDefaultPool());
-    const healthy = health.schemaReady;
+    const health = await getSystemHealth();
+    const healthy = health.database.connected && health.database.schemaReady;
+    const checks = Object.fromEntries(health.checks.map((check) => [check.name, check.status]));
 
     return NextResponse.json(
       {
-        status: healthy ? 'ok' : 'degraded',
-        checks: { database: 'ok' },
-        migrations: { applied: health.appliedMigrations },
-        timestamp,
+        status: health.status,
+        checks,
+        details: health.checks,
+        migrations: { applied: health.database.appliedMigrations },
+        queues: health.queues,
+        errors: health.errors,
+        runtime: health.runtime,
+        timestamp: health.generatedAt,
       },
       {
         status: healthy ? 200 : 503,
@@ -31,7 +34,8 @@ export async function GET() {
       },
     );
   } catch (error) {
-    const reason = error instanceof DatabaseNotConfiguredError ? 'not_configured' : 'error';
+    const notConfigured = error instanceof Error && error.name === 'DatabaseNotConfiguredError';
+    const reason = notConfigured ? 'not_configured' : 'unavailable';
 
     return NextResponse.json(
       {

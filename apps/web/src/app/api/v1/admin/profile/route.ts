@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { actorFrom } from '@/lib/admin/actor';
 import { contentErrorResponse } from '@/lib/admin/errors';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -61,6 +62,7 @@ export async function PUT(request: NextRequest): Promise<Response> {
     const person = await withTransaction(getDefaultPool(), (tx) =>
       savePerson(tx, parsed.data as Record<string, unknown>, actorFrom(request, guard.context)),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: person });
   } catch (error) {
     return contentErrorResponse(error);

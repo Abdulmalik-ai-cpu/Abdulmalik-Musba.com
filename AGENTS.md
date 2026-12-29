@@ -5,18 +5,25 @@
 Personal portfolio platform, built incrementally from prompt documents in the repository root
 (`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
 and authentication), C (Super Admin Portal and CMS), D (public website), E (search, SEO, taxonomy
-and URLs) and F (contact, notifications, analytics and integrations) are implemented; later groups
-add operations and the production audit. Do not implement later-group scope unless asked.
+and URLs), F (contact, notifications, analytics and integrations) and G (infrastructure,
+deployment and operations) are implemented, with the production hosting-plan action still open;
+Group H is the remaining production audit. Do not
+implement later-group scope unless asked.
 
 ## Commands
 
 ```bash
-npm run verify        # lint + typecheck + tests + build — run before committing
+npm run verify        # lint + typecheck + tests + build + security scan — run before committing
 npm run dev           # Next.js on port 12000
 npm run db:migrate    # apply pending migrations
 npm run db:status     # applied vs pending
 npm run db:reset -- --yes  # destructive, dev/test databases only
 npm test              # Vitest; needs PostgreSQL from TEST_DATABASE_URL
+npm run ops:backup    # custom dump + manifest; requires pg_dump on PATH
+npm run ops:backup:verify # restore into a disposable database and compare counts
+npm run ops:jobs      # due scheduled publication + queued webhooks
+npm run export:content # portable JSON content export
+npm run security:check # credential scan of repository text files
 ```
 
 Local database: `portfolio_dev` and `portfolio_test`, role `portfolio` on 127.0.0.1:5432. There is
@@ -174,6 +181,24 @@ experience.role_title)`).
   `assertRequestOrigin`.
 - Design tokens live in `apps/web/src/app/globals.css`; components must not use raw hex values.
 
+## Operations (Group G)
+
+- `0013_operations.sql` adds `error_event`. It is private operational data, not content; no
+  public endpoint reads it. `/api/health` and `/admin/health` both use `getSystemHealth()`.
+- A backup is not called reliable until `ops:backup:verify` has restored it into a disposable
+  database. The backup manifest records content counts and migration versions, never secret
+  values. `pg_dump`/`pg_restore` must match the server major.
+- Public reads use Next's data cache with the `public-content` tag (`lib/public-cache.ts`). Every
+  admin write calls `revalidatePublicContent()` after commit; do not add a public read outside the
+  cached loaders without invalidating this tag.
+- `ops:jobs` is the cron-safe job entry point. Do not move scheduled publication or webhook
+  retries into a public page request.
+- Content export is `portfolio-export/v1` from `exportContent`; admin API and CLI share it.
+  Private accounts, contact messages, analytics and error rows are excluded by design.
+- Vercel Hobby allows twelve serverless functions and this app builds 82 routes. Production
+  deployment is blocked until the owner upgrades the plan or runs the `Dockerfile`; do not claim
+  a production deployment until `/api/health` returns 200 at the public hostname.
+
 ## Gotchas
 
 - Integration tests truncate tables. `tests/test-database.ts` refuses a database whose name does
@@ -190,5 +215,9 @@ experience.role_title)`).
   `process.cwd()`/`MIGRATIONS_DIR`; it must stay out of bundled browser code paths.
 - Tests truncate shared tables, so test files run sequentially (`fileParallelism: false`).
 - Join tables have composite keys and no `id`; the test insert helper returns `''` for them.
+- `npm run verify` includes the credential scan; `npm run security:audit` is a critical-only
+  gate and currently reports a high advisory nested inside Next 15's PostCSS.
+- Public cache invalidation is only effective inside a Next request/route context. A script that
+  writes directly to PostgreSQL (or a test fixture) bypasses it by design.
 - `next start` serves the build it was launched with. After `npm run build`, restart the server —
   a stale `next-server` keeps old chunks and answers 404 for routes added since it started.

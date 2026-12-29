@@ -17,7 +17,7 @@ import {
 } from '@portfolio/database';
 import type { SiteSection } from '@portfolio/domain';
 import { formatDate, formatPeriod } from '@portfolio/utilities';
-import { cache } from 'react';
+import { cachedPublic } from '@/lib/public-cache';
 
 /**
  * Managed pages (§21, §108): a page and its ordered sections, each resolved against the records
@@ -214,7 +214,8 @@ async function sectionsFor(page: PublicPage): Promise<SectionView[]> {
   return sections;
 }
 
-export const loadPageByKind = cache(
+export const loadPageByKind = cachedPublic(
+  ['public-page-by-kind'],
   async (kind: 'HOME' | 'ABOUT'): Promise<ManagedPageContent | null> => {
     const page = await getPublicPageByKind(getDefaultPool(), kind);
     if (!page) return null;
@@ -222,8 +223,11 @@ export const loadPageByKind = cache(
   },
 );
 
-export const loadPageBySlug = cache(async (slug: string): Promise<ManagedPageContent | null> => {
-  const page = await getPublicPageBySlug(getDefaultPool(), slug);
-  if (!page) return null;
-  return { page, sections: await sectionsFor(page) };
-});
+export const loadPageBySlug = cachedPublic(
+  ['public-page-by-slug'],
+  async (slug: string): Promise<ManagedPageContent | null> => {
+    const page = await getPublicPageBySlug(getDefaultPool(), slug);
+    if (!page) return null;
+    return { page, sections: await sectionsFor(page) };
+  },
+);

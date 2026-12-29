@@ -2,6 +2,7 @@ import { getDefaultPool, removeLanguage, withTransaction } from '@portfolio/data
 import type { NextRequest } from 'next/server';
 import { actorFrom } from '@/lib/admin/actor';
 import { contentErrorResponse } from '@/lib/admin/errors';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -29,6 +30,7 @@ export async function DELETE(request: NextRequest, props: SegmentProps): Promise
     await withTransaction(getDefaultPool(), (tx) =>
       removeLanguage(tx, id, actorFrom(request, guard.context)),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: { id, removed: true } });
   } catch (error) {
     return contentErrorResponse(error);

@@ -9,6 +9,7 @@ import type { NextRequest } from 'next/server';
 import { getStorage } from '@/lib/storage';
 import { contentErrorResponse } from '@/lib/admin/errors';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { errorResponse, jsonResponse } from '@/lib/security/respond';
 
 export const runtime = 'nodejs';
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const health = await checkDatabaseHealth(db);
     const promoted = await withTransaction(db, (tx) => publishDueContent(tx));
     const figures = await getDashboardFigures(db);
+    if (promoted.length > 0) revalidatePublicContent();
 
     const { storage, bucket, root } = getStorage();
     let storageReachable = false;

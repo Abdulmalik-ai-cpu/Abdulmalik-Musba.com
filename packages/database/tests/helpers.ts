@@ -9,6 +9,7 @@ export function testPool(): Pool {
 }
 
 const tables = [
+  'error_event',
   'webhook_delivery',
   'notification_delivery',
   'notification',

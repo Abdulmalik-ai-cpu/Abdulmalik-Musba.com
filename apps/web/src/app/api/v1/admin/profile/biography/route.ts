@@ -3,6 +3,7 @@ import { biographyInputSchema } from '@portfolio/validation';
 import type { NextRequest } from 'next/server';
 import { actorFrom } from '@/lib/admin/actor';
 import { contentErrorResponse } from '@/lib/admin/errors';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest): Promise<Response> {
         actorFrom(request, guard.context),
       ),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: biography }, 201);
   } catch (error) {
     return contentErrorResponse(error);

@@ -1,5 +1,6 @@
 import { SecurityError } from '@portfolio/security';
 import { NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/observability/error-reporting';
 
 /** JSON responses for the admin API (§57, §118). Errors carry a code, never a stack trace. */
 export function jsonResponse(
@@ -30,6 +31,7 @@ export function securityErrorResponse(error: unknown): NextResponse {
     );
   }
 
+  reportServerError(error, { source: 'api', statusCode: 500 });
   console.error('[admin-api] unhandled failure', {
     name: error instanceof Error ? error.name : 'Unknown',
   });
