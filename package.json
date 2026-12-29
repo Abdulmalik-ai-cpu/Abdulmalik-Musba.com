@@ -29,6 +29,7 @@
     "auth:reset-mfa": "tsx scripts/auth-reset-mfa.ts",
     "security:check": "tsx scripts/security-check.ts",
     "security:audit": "npm audit --omit=dev --audit-level=critical",
+    "audit:browser": "tsx scripts/browser-audit.ts",
     "ops:backup": "tsx scripts/ops-backup.ts",
     "ops:restore": "tsx scripts/ops-restore.ts",
     "ops:backup:verify": "tsx scripts/ops-backup-verify.ts",

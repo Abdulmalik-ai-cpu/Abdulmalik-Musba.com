@@ -4,9 +4,11 @@ A long-life personal portfolio platform built as a modular monolith. This reposi
 implements **Sub-Master A: foundation architecture and data model**, **Sub-Master B: security,
 authentication and privacy**, **Sub-Master C: Super Admin Portal and CMS**, **Sub-Master D: public
 website, design system and brand**, **Sub-Master E: search, SEO, taxonomy and URLs**,
-**Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**, and
-**Sub-Master G: infrastructure, deployment and operations** (code complete; the production
-hosting-plan action is documented as open). The production audit (H) is next.
+**Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**,
+**Sub-Master G: infrastructure, deployment and operations**, and
+**Sub-Master H: testing, documentation and production audit**. The code and test audit is
+complete; the production hosting decision is intentionally open because the former Vercel project
+was deleted by the owner.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -81,6 +83,7 @@ credential scan.
 | `npm run export:content`    | Write the portable `portfolio-export/v1` JSON                   |
 | `npm run security:check`    | Scan repository text files for committed credentials            |
 | `npm run security:audit`    | Fail on critical production dependency advisories               |
+| `npm run audit:browser`     | Mobile/accessibility smoke audit in headless Chromium           |
 
 ## Environment variables
 
@@ -239,12 +242,30 @@ monitoring dependency.
   without accounts, contact messages, analytics or error rows.
 - **Jobs and environments.** `npm run ops:jobs` drains due scheduled publication and queued
   webhooks; development, test, staging and production use separate databases and secrets.
-- **Deployment is not claimed as done.** The build has 82 routes and Vercel Hobby allows twelve
+- **Deployment is not claimed as done.** The build has 89 routes and Vercel Hobby allows twelve
   serverless functions; the previous deployment was refused with
   `exceeded_serverless_functions_per_deployment`. The pipeline is green locally, and a
   single-process `Dockerfile` is provided as the portable option. The owner must upgrade the
   Vercel plan or run the container target before production is reported healthy. See
   [deployment](docs/operations/deployment.md).
+
+## Testing and production audit (Group H)
+
+The acceptance evidence is executable, not a checklist copied into a document:
+
+- `apps/web/tests/group-h-acceptance.test.ts` drives the §65 journeys and the complete §133 flow
+  through the real route handlers, PostgreSQL repositories, local storage and public server
+  components: login, dashboard, project creation, image/PDF upload, external link, draft preview,
+  publishing, public listing/detail, search, contact submission, inbox review and archive.
+- Unit, integration, API and security suites cover validators, time-aware rules, repositories,
+  authentication, publishing, media, search/SEO, contact, operations and authorization boundaries.
+- [testing.md](docs/development/testing.md) records the test levels, commands and database safety
+  rules. [production-readiness.md](docs/audits/production-readiness.md) records every §132 item,
+  the evidence and the honest limits.
+
+The audit does **not** claim a production deployment: the former Vercel project was deleted
+intentionally and no replacement host has been chosen. The Docker target and production server
+are verified locally, but they are not a live production service.
 
 ## Database
 
@@ -285,5 +306,8 @@ wrong is in [`docs/security/incident-response.md`](docs/security/incident-respon
 - `docs/architecture/security.md` — threat boundaries, sessions, MFA, audit, uploads
 - `docs/security/incident-response.md` — the runbook for the six incident types
 - `docs/decisions/` — one record per decision: 0001 stack, 0002 authentication, 0003 database,
-  0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering
+  0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering,
+  0008 search, 0009 contact/integrations, 0010 infrastructure, 0011 testing and audit
+- `docs/development/testing.md` — §64 test strategy and evidence
+- `docs/audits/production-readiness.md` — §132/§133 audit matrix and limits
 - `docs/development/workflow.md` — how to add an entity, a migration or a query

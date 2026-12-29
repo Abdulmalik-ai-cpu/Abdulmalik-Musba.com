@@ -64,6 +64,9 @@ before enrolment, otherwise the page reports that second-factor support is not c
 
 ## Testing
 
+See [the test strategy](./testing.md) for the full level map, fixture rules and acceptance
+coverage.
+
 - Unit tests cover domain rules, formatting and validation schemas.
 - Integration tests run against a real PostgreSQL database (`TEST_DATABASE_URL`), rebuilt from
   migrations by `tests/global-setup.ts` before the suite starts.

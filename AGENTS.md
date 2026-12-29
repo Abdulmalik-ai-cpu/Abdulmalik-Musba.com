@@ -5,10 +5,10 @@
 Personal portfolio platform, built incrementally from prompt documents in the repository root
 (`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
 and authentication), C (Super Admin Portal and CMS), D (public website), E (search, SEO, taxonomy
-and URLs), F (contact, notifications, analytics and integrations) and G (infrastructure,
-deployment and operations) are implemented, with the production hosting-plan action still open;
-Group H is the remaining production audit. Do not
-implement later-group scope unless asked.
+and URLs), F (contact, notifications, analytics and integrations), G (infrastructure,
+deployment and operations) and H (testing, documentation and production audit) are implemented.
+The production host is intentionally absent; the H audit records that as the one unverified §132
+item. Do not implement later scope unless asked.
 
 ## Commands
 
@@ -24,6 +24,7 @@ npm run ops:backup:verify # restore into a disposable database and compare count
 npm run ops:jobs      # due scheduled publication + queued webhooks
 npm run export:content # portable JSON content export
 npm run security:check # credential scan of repository text files
+npm run audit:browser  # mobile/accessibility Chromium smoke audit (needs chromium)
 ```
 
 Local database: `portfolio_dev` and `portfolio_test`, role `portfolio` on 127.0.0.1:5432. There is
@@ -152,6 +153,17 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - AI, MCP, SDK and public CLI surfaces are not built. Do not add them behind a hidden UI, and do
   not turn on content generation that could invent facts (§40–§41, §96–§98).
 
+## Testing and the production audit (Group H)
+
+- The acceptance flow is `apps/web/tests/group-h-acceptance.test.ts`: it drives login, dashboard,
+  project/article creation, media/document upload, draft preview, publish, public pages, search,
+  contact submission and admin review through the real handlers, database, storage and renderers.
+- `docs/development/testing.md` explains the levels and fixture rules.
+  `docs/audits/production-readiness.md` maps every §132 item to evidence and records the open
+  production-deployment item. Do not turn that matrix into a completion claim.
+- Tests use a real PostgreSQL database and never commit owner content or fixtures. Files run
+  sequentially; `tests/test-database.ts` refuses a database name without `test`.
+
 ## Deployment (Vercel)
 
 - The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
@@ -195,7 +207,7 @@ experience.role_title)`).
   retries into a public page request.
 - Content export is `portfolio-export/v1` from `exportContent`; admin API and CLI share it.
   Private accounts, contact messages, analytics and error rows are excluded by design.
-- Vercel Hobby allows twelve serverless functions and this app builds 82 routes. Production
+- Vercel Hobby allows twelve serverless functions and this app builds 89 routes. Production
   deployment is blocked until the owner upgrades the plan or runs the `Dockerfile`; do not claim
   a production deployment until `/api/health` returns 200 at the public hostname.
 
