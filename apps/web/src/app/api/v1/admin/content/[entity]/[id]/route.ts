@@ -10,6 +10,7 @@ import type { NextRequest } from 'next/server';
 import { entityUi } from '@/lib/admin/registry';
 import { actorFrom } from '@/lib/admin/actor';
 import { contentErrorResponse } from '@/lib/admin/errors';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -90,6 +91,7 @@ export async function PATCH(request: NextRequest, props: SegmentProps): Promise<
         },
       ),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: record });
   } catch (error) {
     return contentErrorResponse(error);
@@ -114,6 +116,7 @@ export async function DELETE(request: NextRequest, props: SegmentProps): Promise
     await withTransaction(getDefaultPool(), (tx) =>
       deleteContent(tx, entity, id, actorFrom(request, guard.context)),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: { id, deleted: true } });
   } catch (error) {
     return contentErrorResponse(error);

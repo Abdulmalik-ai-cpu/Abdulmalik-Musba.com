@@ -8,3 +8,5 @@ export * from './search';
 export * from './seo';
 export * from './contact';
 export * from './integrations';
+export * from './operations';
+export * from './export';

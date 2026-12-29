@@ -9,7 +9,7 @@ import {
   type SiteSetting,
 } from '@portfolio/database';
 import type { SiteSection } from '@portfolio/domain';
-import { cache } from 'react';
+import { cachedPublic } from '@/lib/public-cache';
 import { analyticsEnabled } from '@/lib/integrations';
 import { isSectionEnabled, loadSectionSwitches } from '@/lib/public-content';
 import { filterEnabledNavigation } from '@/lib/public-nav';
@@ -47,7 +47,7 @@ const EMPTY_MENUS: PublicNavigation = {
   footerSocial: [],
 };
 
-const loadNavigation = cache(async (): Promise<PublicNavigation> => {
+const loadNavigation = cachedPublic(['public-navigation'], async (): Promise<PublicNavigation> => {
   try {
     return await getPublicNavigation(getDefaultPool());
   } catch {
@@ -55,7 +55,7 @@ const loadNavigation = cache(async (): Promise<PublicNavigation> => {
   }
 });
 
-const loadSettings = cache(async (): Promise<SiteSetting | null> => {
+const loadSettings = cachedPublic(['public-settings'], async (): Promise<SiteSetting | null> => {
   try {
     return await getSiteSetting(getDefaultPool());
   } catch {
@@ -70,7 +70,7 @@ const loadSettings = cache(async (): Promise<SiteSetting | null> => {
  *
  * Navigation and settings load independently: a missing settings row must not hide real menus.
  */
-export const loadPublicShell = cache(async (): Promise<PublicShell> => {
+export const loadPublicShell = cachedPublic(['public-shell'], async (): Promise<PublicShell> => {
   const env = getServerEnv();
   const [navigation, settings, switches, analytics] = await Promise.all([
     loadNavigation(),

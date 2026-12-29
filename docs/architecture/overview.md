@@ -177,6 +177,28 @@ provider outage cannot lose the message.
 - **Out of scope by design.** AI assistants, MCP tools, SDKs and public CLIs are not implemented.
   The §40–§41 and §96–§98 boundaries remain documented rather than faked.
 
+## Operations (Group G)
+
+`0013_operations` adds the private `error_event` ledger. Operations stays inside the monolith:
+`apps/web/src/lib/system-health.ts` probes the database, storage, adapters, job queues and recent
+errors; `/api/health` is the machine contract and `/admin/health` the owner view.
+`apps/web/src/instrumentation.ts` records uncaught request errors, and
+`apps/web/src/lib/observability/error-reporting.ts` records handled API failures without request
+content.
+
+Public reads are cached under one `public-content` tag in `apps/web/src/lib/public-cache.ts`.
+Every CMS, settings, section and identity write invalidates that tag after commit, so an
+unpublished record cannot remain public through the cache. A 60-second TTL is only a safety net.
+The database query still applies visibility, deletion and the publishing gate on every miss.
+
+`scripts/ops-*.ts` and `scripts/export-content.ts` are the operational CLI surface:
+`ops:backup`/`ops:backup:verify`/`ops:restore` for the tested dump, `ops:jobs` for scheduled
+publication and queued webhooks, and `export:content` for the portable JSON export that the admin
+endpoint also serves. Details and the current Vercel plan blocker are in
+[deployment](../operations/deployment.md), [backup and recovery](../operations/backup-and-restore.md),
+[monitoring](../operations/monitoring-and-health.md), [jobs and caching](../operations/jobs-and-caching.md)
+and [content portability](../operations/content-portability.md).
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.

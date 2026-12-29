@@ -23,10 +23,17 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "db:status": "tsx scripts/db-status.ts",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run security:check",
     "auth:create-admin": "tsx scripts/auth-create-admin.ts",
     "auth:recover": "tsx scripts/auth-recover.ts",
-    "auth:reset-mfa": "tsx scripts/auth-reset-mfa.ts"
+    "auth:reset-mfa": "tsx scripts/auth-reset-mfa.ts",
+    "security:check": "tsx scripts/security-check.ts",
+    "security:audit": "npm audit --omit=dev --audit-level=critical",
+    "ops:backup": "tsx scripts/ops-backup.ts",
+    "ops:restore": "tsx scripts/ops-restore.ts",
+    "ops:backup:verify": "tsx scripts/ops-backup-verify.ts",
+    "ops:jobs": "tsx scripts/ops-jobs.ts",
+    "export:content": "tsx scripts/export-content.ts"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

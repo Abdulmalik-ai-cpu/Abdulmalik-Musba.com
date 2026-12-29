@@ -10,6 +10,7 @@ import type { NextRequest } from 'next/server';
 import { entityUi } from '@/lib/admin/registry';
 import { actorFrom } from '@/lib/admin/actor';
 import { contentErrorResponse } from '@/lib/admin/errors';
+import { revalidatePublicContent } from '@/lib/public-cache';
 import { authorizeAdminRequest } from '@/lib/security/api-guard';
 import { assertRequestOrigin } from '@/lib/security/request';
 import { errorResponse, jsonResponse, securityErrorResponse } from '@/lib/security/respond';
@@ -95,6 +96,7 @@ export async function POST(request: NextRequest, props: SegmentProps): Promise<R
         },
       ),
     );
+    revalidatePublicContent();
     return jsonResponse({ data: record }, 201);
   } catch (error) {
     return contentErrorResponse(error);

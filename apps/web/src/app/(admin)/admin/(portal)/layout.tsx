@@ -29,6 +29,7 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
           <Link href="/admin/profile">Profile</Link>
           <Link href="/admin/analytics">Analytics</Link>
           <Link href="/admin/security">Security</Link>
+          <Link href="/admin/health">System health</Link>
           <Link href="/admin/audit">Audit log</Link>
           <Link href="/" target="_blank" rel="noreferrer">
             View public site
@@ -114,6 +115,12 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <ul className="portal-menu">
               <li>
                 <Link href="/admin/security">Security</Link>
+              </li>
+              <li>
+                <Link href="/admin/health">System health</Link>
+              </li>
+              <li>
+                <Link href="/admin/export">Content export</Link>
               </li>
               <li>
                 <Link href="/admin/private-data">Private data</Link>

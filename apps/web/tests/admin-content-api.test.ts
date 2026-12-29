@@ -6,7 +6,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/cache', () => ({
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
+  unstable_cache: (load: unknown) => load,
+}));
 import { POST as loginRoute } from '@/app/api/v1/admin/auth/login/route';
 import { GET as listRoute, POST as createRoute } from '@/app/api/v1/admin/content/[entity]/route';
 import {
@@ -15,6 +21,7 @@ import {
   PATCH as patchRecordRoute,
 } from '@/app/api/v1/admin/content/[entity]/[id]/route';
 import { POST as actionRoute } from '@/app/api/v1/admin/content/[entity]/[id]/action/route';
+import { revalidateTag } from 'next/cache';
 import { GET as revisionsRoute } from '@/app/api/v1/admin/content/[entity]/[id]/revisions/route';
 import { testPool } from '../../../packages/database/tests/helpers';
 import { authServiceOptions } from '@/lib/security/config';
@@ -53,6 +60,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   await pool.query('truncate revision, project, article, audit_log cascade');
 });
 
@@ -175,6 +183,7 @@ describe('admin content API (§12, §35)', () => {
       params('project', created.id),
     );
     expect(published.status).toBe(200);
+    expect(revalidateTag).toHaveBeenCalledWith('public-content');
 
     const publicRows = await listPublicProjects(pool);
     expect(publicRows.map((row) => row.title)).toEqual(['Renamed project']);

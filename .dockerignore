@@ -1,0 +1,11 @@
+.git
+node_modules
+**/.next
+.storage
+backups
+exports
+*.log
+.env
+.env.*
+!.env.example
+.agent_tmp
