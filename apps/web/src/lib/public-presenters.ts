@@ -49,10 +49,8 @@ export function toResearchCard(research: ResearchProject): CardContent {
 export function toPublicationCard(publication: Publication): CardContent {
   return {
     title: publication.title,
-    href: publication.doi
-      ? `https://doi.org/${publication.doi}`
-      : (publication.externalUrl ?? null),
-    external: Boolean(publication.doi ?? publication.externalUrl),
+    href: publication.slug ? `/publications/${publication.slug}` : null,
+    external: false,
     eyebrow: valueLabels.publicationType[publication.publicationType],
     summary: firstSentenceOrSummary(publication.abstract),
     meta: [publication.venue ?? publication.publisher, publication.startDate?.slice(0, 4) ?? null]

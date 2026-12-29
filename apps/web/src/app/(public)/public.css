@@ -811,6 +811,26 @@
   color: var(--color-muted);
 }
 
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.contact-form .form {
+  margin: 0;
+}
+
+.contact-form__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 /* ------------------------------------------------------------------ states */
 
 .empty-state {

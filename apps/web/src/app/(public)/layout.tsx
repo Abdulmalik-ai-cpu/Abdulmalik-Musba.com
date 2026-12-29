@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
+import { AnalyticsBeacon } from '@/components/public/analytics-beacon';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
 import { StructuredData } from '@/components/public/structured-data';
@@ -68,6 +69,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           searchPath: '/search',
         })}
       />
+
+      <AnalyticsBeacon enabled={shell.analyticsEnabled} />
 
       <main id="main" className="container site-main" tabIndex={-1}>
         {shell.maintenance.enabled ? (

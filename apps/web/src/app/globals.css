@@ -251,6 +251,35 @@ a:hover {
   font-weight: 600;
 }
 
+.status-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-badge--new,
+.status-badge--in_progress {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.status-badge--spam,
+.status-badge--archived {
+  color: var(--color-muted);
+}
+
+.message-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

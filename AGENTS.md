@@ -101,17 +101,22 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 - `taxonomy_term` is the shared vocabulary (`kind` separates categories, tags, topics,
   technologies, industries and content types); each content type has its own join table. Admin
   entity forms expose terms as the multi-reference field `taxonomyTermIds`.
-- Metadata for every public page comes from `apps/web/src/lib/seo.ts` (`pageMetadata`); JSON-LD
-  builders live in `lib/structured-data.ts` and are pure — render them with `StructuredData`, never
-  as pasted strings.
+- Metadata for every public page comes from `apps/web/src/lib/seo.ts` (`pageMetadata`); it always
+  yields a title and description, falling back to the site name and a neutral description so a
+  page never ships bare. JSON-LD builders live in `lib/structured-data.ts` and are pure — render
+  them with `StructuredData`, never as pasted strings.
+- Detail routes exist for projects, research, publications, articles and custom pages. A
+  publication card links to `/publications/<slug>`; its DOI, external URL and document stay as
+  separate links on that page. Search hits use the same detail URLs.
 - Sitemap and robots policy are pure functions in `apps/web/src/lib/crawl.ts`; `app/sitemap.ts`
   and `app/robots.ts` only feed them. A NOINDEX `seo_record` or a canonical override removes a URL
   from the sitemap, and `/search` is never indexed.
 - URLs are part of the contract: use `publicPathForEntity` and `normalisePath` from
   `@portfolio/domain/urls` instead of writing paths by hand. A slug rename records a row in the
-  `redirect` ledger; `app/(public)/[...path]/route.ts` answers 301 for `PERMANENT` and 302 for
-  `TEMPORARY`. Do not swap that route handler for a page — `redirect()`/`permanentRedirect()`
-  emit 307/308, not the 301 the requirement names.
+  `redirect` ledger. `middleware.ts` (Node runtime) answers a moved detail URL before the dynamic
+  page claims it; `app/(public)/[...path]/route.ts` answers section and unknown paths. Both return
+  301 for `PERMANENT` and 302 for `TEMPORARY`. Do not move this to a page — `redirect()` and
+  `permanentRedirect()` emit 307/308, not the 301 the requirement names.
 
 ## Deployment (Vercel)
 

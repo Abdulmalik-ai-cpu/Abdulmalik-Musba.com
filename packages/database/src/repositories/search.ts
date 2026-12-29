@@ -78,9 +78,11 @@ export async function searchPublicContent(
          from research_project r
         where ${gate('r')} and ${termFilter('r', 'research_project_taxonomy', 'research_project_id')}
        union all
-       select e.id, 'EXPERIENCE', e.role_title, e.description, null::text,
-              e.start_date::text, e.search_vector
+       select e.id, 'EXPERIENCE', coalesce(r.title, e.role_title), e.description, null::text,
+              e.start_date::text,
+              e.search_vector || setweight(to_tsvector('english'::regconfig, coalesce(r.title, '')), 'A')
          from experience e
+         left join role r on r.id = e.role_id
         where ${gate('e')} and ${termFilter('e', 'experience_taxonomy', 'experience_id')}
        union all
        select d.id, 'EDUCATION', d.degree_name, d.description, null::text,

@@ -1,6 +1,13 @@
 import {
   achievementKindValues,
+  contactAttemptOutcomeValues,
+  contactStatusValues,
+  deliveryStatusValues,
+  integrationKindValues,
+  integrationStatusValues,
   navigationMenuValues,
+  notificationChannelValues,
+  notificationKindValues,
   pageKindValues,
   pageSectionKindValues,
   publishStateValues,
@@ -83,6 +90,13 @@ const ENUM_CONTRACT: Record<string, readonly string[]> = {
   document_kind: documentKindValues,
   taxonomy_kind: taxonomyKindValues,
   redirect_kind: redirectKindValues,
+  contact_status: contactStatusValues,
+  contact_attempt_outcome: contactAttemptOutcomeValues,
+  notification_kind: notificationKindValues,
+  notification_channel: notificationChannelValues,
+  delivery_status: deliveryStatusValues,
+  integration_kind: integrationKindValues,
+  integration_status: integrationStatusValues,
 };
 
 let pool: Pool;

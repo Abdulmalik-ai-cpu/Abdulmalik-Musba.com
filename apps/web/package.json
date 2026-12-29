@@ -13,6 +13,7 @@
     "@portfolio/config": "*",
     "@portfolio/database": "*",
     "@portfolio/domain": "*",
+    "@portfolio/integrations": "*",
     "@portfolio/security": "*",
     "@portfolio/storage": "*",
     "@portfolio/utilities": "*",

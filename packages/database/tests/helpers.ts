@@ -9,6 +9,12 @@ export function testPool(): Pool {
 }
 
 const tables = [
+  'webhook_delivery',
+  'notification_delivery',
+  'notification',
+  'contact_attempt',
+  'contact_message',
+  'analytics_event',
   'seo_record',
   'redirect',
   'taxonomy_term',

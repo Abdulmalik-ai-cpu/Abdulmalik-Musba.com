@@ -71,6 +71,25 @@ const serverEnvSchema = z.object({
     .positive()
     .default(12 * 60),
   ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
+  /** Email notification adapter (§43-§44). Absent configuration is a skipped delivery, not a fake send. */
+  RESEND_API_KEY: optionalString,
+  CONTACT_NOTIFICATION_EMAIL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.email().optional(),
+  ),
+  CONTACT_FROM_EMAIL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.email().optional(),
+  ),
+  /** Outgoing webhook adapter (§56). The secret signs the payload; the URL is the destination. */
+  CONTACT_WEBHOOK_URL: optionalUrl,
+  CONTACT_WEBHOOK_SECRET: optionalString,
+  /** Optional CAPTCHA. Without a site key the form uses the local honeypot, time trap and rate limit. */
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalString,
+  TURNSTILE_SECRET_KEY: optionalString,
+  /** Contact abuse window and threshold (§43 spam protection). */
+  CONTACT_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(10),
+  CONTACT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

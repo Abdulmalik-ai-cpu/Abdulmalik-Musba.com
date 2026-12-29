@@ -16,6 +16,10 @@ export const permissionValues = [
   'media.upload',
   'security.manage',
   'settings.write',
+  'contact.read',
+  'contact.write',
+  'analytics.read',
+  'integrations.manage',
 ] as const;
 export type Permission = (typeof permissionValues)[number];
 

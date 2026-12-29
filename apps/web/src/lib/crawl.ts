@@ -52,7 +52,10 @@ export function buildSitemap(input: BuildSitemapInput): SitemapUrl[] {
 
   const allowed = (path: string) => {
     const record = overrides.get(path);
-    return !record || (record.robotsPolicy !== 'NOINDEX' && !record.canonicalOverride);
+    return (
+      !record ||
+      (record.robotsPolicy !== 'NOINDEX' && !record.canonicalOverride?.trim())
+    );
   };
 
   // A section page changes when its newest record does; claiming "just now" on every crawl
@@ -103,7 +106,7 @@ export function buildRobots(input: {
   origin: string | null;
   indexingEnabled: boolean;
 }): RobotsPolicy {
-  const privatePaths = ['/admin', '/admin/', '/api/', '/search'];
+  const privatePaths = ['/admin', '/admin/', '/preview', '/api/', '/search'];
 
   if (!input.indexingEnabled) {
     return {

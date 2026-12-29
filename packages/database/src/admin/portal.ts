@@ -1,5 +1,6 @@
 import type { SqlExecutor } from '../sql';
 import { recordAudit, listAuditEntries, type AuditAction } from '../repositories/audit';
+import { countContactMessages, countUnreadNotifications } from '../repositories/contact';
 import {
   ContentError,
   contentStateCounts,
@@ -582,6 +583,9 @@ export interface DashboardFigures {
     documents: number;
     pages: number;
     identityConfigured: boolean;
+    contacts: number;
+    newContacts: number;
+    unreadNotifications: number;
   };
   scheduled: { entity: string; id: string; title: string; scheduledFor: string }[];
   recentActivity: { id: string; action: string; entityType: string | null; createdAt: string }[];
@@ -638,19 +642,22 @@ export async function getDashboardFigures(db: SqlExecutor): Promise<DashboardFig
     totals.archived += states.ARCHIVED ?? 0;
   }
 
-  const [media, documents, pages, identity, scheduledRows, activity, sections] = await Promise.all([
-    db.query<{ count: number }>(
-      'select count(*)::int as count from media_asset where deleted_at is null',
-    ),
-    db.query<{ count: number }>(
-      'select count(*)::int as count from document where deleted_at is null',
-    ),
-    db.query<{ count: number }>('select count(*)::int as count from page where deleted_at is null'),
-    db.query<{ count: number }>('select count(*)::int as count from person'),
-    scheduledContent(db),
-    listAuditEntries(db, { limit: 8 }),
-    getSectionSettings(db),
-  ]);
+  const [media, documents, pages, identity, contacts, unreadNotifications, scheduledRows, activity, sections] =
+    await Promise.all([
+      db.query<{ count: number }>(
+        'select count(*)::int as count from media_asset where deleted_at is null',
+      ),
+      db.query<{ count: number }>(
+        'select count(*)::int as count from document where deleted_at is null',
+      ),
+      db.query<{ count: number }>('select count(*)::int as count from page where deleted_at is null'),
+      db.query<{ count: number }>('select count(*)::int as count from person'),
+      countContactMessages(db),
+      countUnreadNotifications(db),
+      scheduledContent(db),
+      listAuditEntries(db, { limit: 8 }),
+      getSectionSettings(db),
+    ]);
 
   return {
     counts,
@@ -660,6 +667,9 @@ export async function getDashboardFigures(db: SqlExecutor): Promise<DashboardFig
       documents: documents.rows[0]?.count ?? 0,
       pages: pages.rows[0]?.count ?? 0,
       identityConfigured: (identity.rows[0]?.count ?? 0) > 0,
+      contacts: contacts.total,
+      newContacts: contacts.new,
+      unreadNotifications,
     },
     scheduled: scheduledRows,
     recentActivity: activity.map((entry) => ({

@@ -15,11 +15,13 @@ describe('search result links (§17, §50)', () => {
       '/research/retrieval',
     );
     expect(searchHitHref({ entityType: 'ARTICLE', slug: 'on-search' })).toBe('/writing/on-search');
+    expect(searchHitHref({ entityType: 'PUBLICATION', slug: 'a-paper' })).toBe(
+      '/publications/a-paper',
+    );
     expect(searchHitHref({ entityType: 'PAGE', slug: 'colophon' })).toBe('/pages/colophon');
   });
 
   it('links types without a detail page to the section that lists them', () => {
-    expect(searchHitHref({ entityType: 'PUBLICATION', slug: 'a-paper' })).toBe('/publications');
     expect(searchHitHref({ entityType: 'SKILL', slug: 'postgres' })).toBe('/skills');
     expect(searchHitHref({ entityType: 'ACHIEVEMENT', slug: 'award' })).toBe('/achievements');
   });

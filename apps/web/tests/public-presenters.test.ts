@@ -68,13 +68,13 @@ describe('card presenters (§75)', () => {
 
     const card = toPublicationCard(publication);
 
-    expect(card.href).toBe('https://doi.org/10.1000/xyz');
-    expect(card.external).toBe(true);
+    expect(card.href).toBe('/publications/retrieval-at-the-edge');
+    expect(card.external).toBe(false);
     expect(card.eyebrow).toBe('Conference paper');
     expect(card.meta).toBe('NeurIPS · 2023');
   });
 
-  it('falls back to the external URL when there is no DOI', () => {
+  it('still links the detail page when there is no DOI', () => {
     const publication = {
       ...base,
       id: 'pub2',
@@ -94,12 +94,12 @@ describe('card presenters (§75)', () => {
 
     const card = toPublicationCard(publication);
 
-    expect(card.href).toBe('https://arxiv.org/abs/1234');
-    expect(card.external).toBe(true);
+    expect(card.href).toBe('/publications/preprint');
+    expect(card.external).toBe(false);
     expect(card.meta).toBe('arXiv · 2023');
   });
 
-  it('has no destination when a record has no public target', () => {
+  it('links the detail page even when there is no external target', () => {
     const publication = {
       ...base,
       id: 'pub3',
@@ -119,7 +119,7 @@ describe('card presenters (§75)', () => {
 
     const card = toPublicationCard(publication);
 
-    expect(card.href).toBeNull();
+    expect(card.href).toBe('/publications/dataset');
     expect(card.external).toBe(false);
   });
 

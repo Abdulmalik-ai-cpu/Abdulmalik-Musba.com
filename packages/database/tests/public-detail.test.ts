@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   getPublicArticleBySlug,
+  getPublicPublicationBySlug,
   getPublicResearchProjectBySlug,
   listPublicResearchAreas,
 } from '../src/repositories';
@@ -93,6 +94,46 @@ describe('research detail (§9)', () => {
     expect(await getPublicResearchProjectBySlug(pool, 'private-research')).toBeNull();
     expect(await getPublicResearchProjectBySlug(pool, 'draft-research')).toBeNull();
     expect(await getPublicResearchProjectBySlug(pool, 'future-research')).toBeNull();
+  });
+});
+
+describe('publication detail (§9, §26)', () => {
+  it('returns a public, published publication by slug', async () => {
+    await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({ slug: 'graph-paper', title: 'Graph paper' }),
+    );
+
+    const detail = await getPublicPublicationBySlug(pool, 'graph-paper');
+
+    expect(detail).toMatchObject({ slug: 'graph-paper', title: 'Graph paper' });
+  });
+
+  it('never returns a private, draft or future publication', async () => {
+    await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({ slug: 'private-paper', visibility: 'PRIVATE' }),
+    );
+    await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({ slug: 'draft-paper', publish_state: 'DRAFT' }),
+    );
+    await insertRow(
+      pool,
+      'publication',
+      fixtures.publication({
+        slug: 'future-paper',
+        publish_state: 'SCHEDULED',
+        scheduled_for: new Date('2999-01-01T00:00:00Z'),
+      }),
+    );
+
+    expect(await getPublicPublicationBySlug(pool, 'private-paper')).toBeNull();
+    expect(await getPublicPublicationBySlug(pool, 'draft-paper')).toBeNull();
+    expect(await getPublicPublicationBySlug(pool, 'future-paper')).toBeNull();
   });
 });
 

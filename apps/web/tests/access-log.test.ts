@@ -15,14 +15,14 @@ afterEach(() => {
 });
 
 describe('api access log', () => {
-  it('writes one line per API request without the query, the headers or the body', () => {
+  it('writes one line per API request without the query, the headers or the body', async () => {
     capture();
     const request = new NextRequest(
       'http://localhost:12000/api/v1/identity?access_token=should-not-appear',
       { headers: { cookie: 'portfolio_admin_session=secret-token' } },
     );
 
-    const response = middleware(request);
+    const response = await middleware(request);
 
     expect(captured).toHaveLength(1);
     const record = captured[0];
@@ -37,10 +37,10 @@ describe('api access log', () => {
     expect(response.headers.get('x-request-id')).toBe(record?.requestId);
   });
 
-  it('leaves page requests out of the log and still stamps the transport headers', () => {
+  it('leaves page requests out of the log and still stamps the transport headers', async () => {
     capture();
 
-    const response = middleware(new NextRequest('http://localhost:12000/'));
+    const response = await middleware(new NextRequest('http://localhost:12000/'));
 
     expect(captured).toHaveLength(0);
     expect(response.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
@@ -48,10 +48,10 @@ describe('api access log', () => {
     expect(response.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
   });
 
-  it('reuses a request id supplied by the caller', () => {
+  it('reuses a request id supplied by the caller', async () => {
     capture();
 
-    const response = middleware(
+    const response = await middleware(
       new NextRequest('http://localhost:12000/api/v1/health', {
         headers: { 'x-request-id': 'upstream-id' },
       }),

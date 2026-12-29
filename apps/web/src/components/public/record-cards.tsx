@@ -35,7 +35,10 @@ export function PublicationCard({ publication }: { publication: Publication }) {
       <p className="card__eyebrow">{card.eyebrow}</p>
       <h3 className="card__title">
         {href ? (
-          <a href={href} rel="noopener noreferrer" target="_blank">
+          <a
+            href={href}
+            {...(card.external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
+          >
             {publication.title}
           </a>
         ) : (

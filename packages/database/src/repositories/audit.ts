@@ -43,6 +43,11 @@ export const auditActionValues = [
   'CONTENT_REORDERED',
   'CONTENT_REVISION_RESTORED',
   'CONTENT_AUTO_PUBLISHED',
+  'CONTACT_STATUS_CHANGED',
+  'NOTIFICATION_READ',
+  'INTEGRATION_UPDATED',
+  'INTEGRATION_TESTED',
+  'WEBHOOK_RETRIED',
 ] as const;
 export type AuditAction = (typeof auditActionValues)[number];
 
