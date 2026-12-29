@@ -19,6 +19,7 @@ Browser ──▶ Next.js (server components, route handlers)
               ├─ @portfolio/utilities   formatting and storage helpers
               │
               ├─ @portfolio/security    sessions, permissions, upload policy
+              ├─ @portfolio/integrations email and webhook adapters
               └─ @portfolio/database ──▶ PostgreSQL
                      ├─ migrations runner
                      ├─ repositories (public queries only)
@@ -28,14 +29,15 @@ Browser ──▶ Next.js (server components, route handlers)
 
 ## Layers
 
-| Layer         | Package                 | Rule                                                        |
-| ------------- | ----------------------- | ----------------------------------------------------------- |
-| Domain        | `@portfolio/domain`     | Types and value domains only; no I/O, no framework imports. |
-| Configuration | `@portfolio/config`     | Server configuration and the section registry.              |
-| Utilities     | `@portfolio/utilities`  | Pure helpers used by server and client code.                |
-| Validation    | `@portfolio/validation` | Zod schemas that mirror database rules.                     |
-| Persistence   | `@portfolio/database`   | SQL, migrations, repositories, health.                      |
-| Delivery      | `apps/web`              | Routing, rendering, HTTP handlers.                          |
+| Layer         | Package                   | Rule                                                        |
+| ------------- | ------------------------- | ----------------------------------------------------------- |
+| Domain        | `@portfolio/domain`       | Types and value domains only; no I/O, no framework imports. |
+| Configuration | `@portfolio/config`       | Server configuration and the section registry.              |
+| Utilities     | `@portfolio/utilities`    | Pure helpers used by server and client code.                |
+| Validation    | `@portfolio/validation`   | Zod schemas that mirror database rules.                     |
+| Integrations  | `@portfolio/integrations` | Adapter contracts and optional providers; no database I/O.  |
+| Persistence   | `@portfolio/database`     | SQL, migrations, repositories, health.                      |
+| Delivery      | `apps/web`                | Routing, rendering, HTTP handlers.                          |
 
 Repositories accept a `SqlExecutor` (a minimal `query` port), so a route handler, a script or a
 test can supply a pool without the query code depending on `pg`.
@@ -150,6 +152,31 @@ Three rules keep the layer honest:
 `apps/web/tests/public-*.test.ts` cover the presenters, markdown renderer, timeline merge,
 navigation fallback and the route guards; `public-components.test.tsx` renders the components.
 
+## Contact, notifications, analytics and integrations (Group F)
+
+`0012_contact_notifications_analytics_integrations` adds the private contact inbox, notification
+deliveries, the webhook queue, adapter switches and first-party analytics. The public
+`POST /api/v1/contact` route validates input, checks the request origin, applies the honeypot,
+fill-time, rate-limit and optional Turnstile checks, then writes the message and an in-app
+notification in one transaction (§43). Email and webhook delivery happen after that commit, so a
+provider outage cannot lose the message.
+
+- **One inbox.** `contact_message` is readable only through the Super Admin API and pages. Status
+  moves through `NEW`, `READ`, `IN_PROGRESS`, `RESPONDED`, `ARCHIVED` and `SPAM`; every change is
+  audited and the raw IP address is never stored.
+- **Adapters, not dependencies.** `packages/integrations` defines the email and webhook contracts;
+  `packages/database` stores whether an adapter is enabled and its last status, while secrets stay
+  in the environment. `/admin/integrations` switches each adapter off independently.
+- **Webhook durability.** Contact events are queued in `webhook_delivery`; the HTTP adapter signs
+  the timestamp and exact body with HMAC-SHA256, retries with bounded backoff, and the admin retry
+  endpoint processes due rows.
+- **Privacy-first analytics.** Page views store a path, an optional referrer host and a daily
+  visitor HMAC — no cookie, no raw IP, no query string. The public beacon is rendered only while
+  the analytics adapter is enabled; `/admin/analytics` says "not connected" otherwise and never
+  fills the gap with zeroes.
+- **Out of scope by design.** AI assistants, MCP tools, SDKs and public CLIs are not implemented.
+  The §40–§41 and §96–§98 boundaries remain documented rather than faked.
+
 ## Request flow
 
 1. A request reaches a server component or a route handler.
@@ -167,9 +194,8 @@ navigation fallback and the route guards; `public-components.test.tsx` renders t
 - **Talks, Services, Certifications, Events (D4).** Registered by the owner as out of the MVP;
   the site shows nothing for them until they are built. Awards are not deferred: D4 carries them
   as `achievement` rows with kind `AWARD`.
-- **Entities owned by later groups.** `SEORecord` belongs to Group E and `ContactSubmission` to
-  Group F. They are listed in §27 as "may include" and adding them before their group would mean
-  building half a feature.
+- **Later-group entities.** `SEORecord` and `ContactSubmission` were added by Groups E and F.
+  Nothing else from §27 is registered before a group builds its full feature.
 - **No event layer (§55).** Nothing in Groups A or B needs a side effect outside its transaction,
   so the audit trail carries the record and no bus exists. [ADR 0001](../decisions/0001-foundation-choices.md)
   states when to revisit.
@@ -178,10 +204,13 @@ navigation fallback and the route guards; `public-components.test.tsx` renders t
 
 Group A left authentication, sessions, audit logging and the upload pipeline out on purpose;
 Group B added them; Group C added the portal and the CMS; Group D added the public design system
-and the content pages. Still missing by design: search, sitemaps and structured SEO records
-(Group E), contact delivery and integrations (Group F), and the operations work. Media storage
-still runs on the local filesystem adapter until the Supabase project exists.
+and the content pages; Group E added search, sitemaps and structured SEO records; Group F added
+the contact inbox, notifications, analytics and integrations. Still missing by design: the
+operations work in Group G and the production audit in Group H. AI, MCP, SDK and public CLI
+surfaces remain unbuilt. Media storage still runs on the local filesystem adapter until the
+Supabase project exists.
 
 The decisions behind the shape above are recorded one file per decision in
 [`docs/decisions/`](../decisions/README.md): 0001 stack, 0002 authentication, 0003 database,
-0004 content model, 0005 role register, 0006 CMS and publishing.
+0004 content model, 0005 role register, 0006 CMS and publishing, 0007 public rendering,
+0008 search and URLs, 0009 contact and integrations.

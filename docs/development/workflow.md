@@ -51,6 +51,17 @@ npm run auth:reset-mfa -- --email owner@example.com      # clears the authentica
 Enrol a second factor at `/admin/security` after the first sign-in. The encryption key must be set
 before enrolment, otherwise the page reports that second-factor support is not configured.
 
+## Adding an integration
+
+1. Define the adapter contract and provider in `packages/integrations`, with a test that proves a
+   missing configuration is `SKIPPED` and a provider failure is `FAILED`.
+2. Add the kind to `integration_kind` and the TypeScript value domain; seed one disabled row in a
+   new migration (never edit an applied one).
+3. Read secrets from `packages/config`, resolve the switch in `apps/web/src/lib/integrations.ts`,
+   and record the delivery outcome.
+4. Add the switch and its status to `/admin/integrations`. Do not show a secret, and do not call
+   the provider when the row is disabled.
+
 ## Testing
 
 - Unit tests cover domain rules, formatting and validation schemas.
