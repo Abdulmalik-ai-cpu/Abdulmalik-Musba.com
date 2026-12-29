@@ -4,9 +4,9 @@
 
 Personal portfolio platform, built incrementally from prompt documents in the repository root
 (`Portfolio Master Prompt v1.3.docx`, `Sub-Master A…H .docx`). Groups A (foundation), B (security
-and authentication), C (Super Admin Portal and CMS), D (public website) and E (search, SEO,
-taxonomy and URLs) are implemented; later groups add integrations and operations. Do not implement
-later-group scope unless asked.
+and authentication), C (Super Admin Portal and CMS), D (public website), E (search, SEO, taxonomy
+and URLs) and F (contact, notifications, analytics and integrations) are implemented; later groups
+add operations and the production audit. Do not implement later-group scope unless asked.
 
 ## Commands
 
@@ -117,6 +117,33 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   page claims it; `app/(public)/[...path]/route.ts` answers section and unknown paths. Both return
   301 for `PERMANENT` and 302 for `TEMPORARY`. Do not move this to a page — `redirect()` and
   `permanentRedirect()` emit 307/308, not the 301 the requirement names.
+
+## Contact, notifications, analytics and integrations (Group F)
+
+- `POST /api/v1/contact` is the only public write route. It validates with
+  `contactSubmissionSchema`, checks origin, applies honeypot, fill-time, hashed-IP rate limiting
+  and optional Turnstile, then stores the message and an in-app notification in one transaction.
+  Email and webhook delivery happen after that commit; a provider failure must never lose the
+  message or be reported as `SENT`.
+- `contact_message` is private. Read it only through the Super Admin API/pages. Status changes use
+  the transitions in `packages/database/src/repositories/contact.ts` and are audited. Never store
+  a raw IP address; `contact_attempt` and `contact_message` keep hashes only.
+- Notifications are durable rows. `notification_delivery` records per-channel `SENT`, `SKIPPED` or
+  `FAILED`; an unconfigured adapter must show that state, not a fabricated success.
+- Email and HTTP webhook providers live in `packages/integrations` behind adapter contracts.
+  `apps/web/src/lib/integrations.ts` reads their secrets from the environment and exposes the
+  integration switch state. The database stores no API keys. Webhooks are queued in
+  `webhook_delivery`, HMAC-SHA256 signed (`timestamp.body`) and bounded-retry; the admin endpoint
+  processes due rows.
+- Analytics is first-party: `/api/v1/analytics/event` stores a pathname, optional referrer host and
+  a daily visitor hash, never a cookie or raw IP. The public beacon mounts only while the analytics
+  adapter is enabled. `/admin/analytics` must say "not connected" and show no numbers when it is
+  off.
+- The environment keys are in `.env.example`: `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`,
+  `CONTACT_NOTIFICATION_EMAIL`, `CONTACT_WEBHOOK_URL`, `CONTACT_WEBHOOK_SECRET`,
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and the two contact rate-limit values.
+- AI, MCP, SDK and public CLI surfaces are not built. Do not add them behind a hidden UI, and do
+  not turn on content generation that could invent facts (§40–§41, §96–§98).
 
 ## Deployment (Vercel)
 

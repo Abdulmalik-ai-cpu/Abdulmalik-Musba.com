@@ -2,9 +2,10 @@
 
 A long-life personal portfolio platform built as a modular monolith. This repository currently
 implements **Sub-Master A: foundation architecture and data model**, **Sub-Master B: security,
-authentication and privacy**, and **Sub-Master C: Super Admin Portal and CMS**. The public design
-system (D), search and SEO (E), integrations (F), operations (G) and the production audit (H) are
-next, in that order.
+authentication and privacy**, **Sub-Master C: Super Admin Portal and CMS**, **Sub-Master D: public
+website, design system and brand**, **Sub-Master E: search, SEO, taxonomy and URLs** and
+**Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**. Operations (G)
+and the production audit (H) are next.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -34,6 +35,7 @@ packages/validation         Zod schemas mirroring the database rules (§103)
 packages/database           pg pool, migration runner, repositories (§60, §118)
 packages/security           scrypt, TOTP, tokens, AES-GCM, CSRF and origin guards, upload
                             policy, and the authentication service (§34–§36, §112)
+packages/integrations       email and webhook adapter contracts and providers (§30–§31, §44, §56)
 database/migrations         Ordered SQL migrations, the schema source of truth
 database/seeds              Empty by design; see its README
 scripts                     Migration, reset and status CLIs
@@ -73,20 +75,29 @@ npm run dev                       # http://localhost:12000
 
 ## Environment variables
 
-| Variable                         | Required    | Notes                                                  |
-| -------------------------------- | ----------- | ------------------------------------------------------ |
-| `DATABASE_URL`                   | yes         | Server-side only. Never exposed to the browser.        |
-| `TEST_DATABASE_URL`              | tests       | Database name must contain `test`.                     |
-| `NEXT_PUBLIC_SITE_URL`           | optional    | Canonical origin used for metadata.                    |
-| `SITE_NAME`                      | optional    | Fallback site name; real identity comes from DB.       |
-| `NEXT_PUBLIC_SUPABASE_URL`       | optional    | Storage base URL for public media.                     |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | optional    | Reserved for the storage milestone (D2).               |
-| `SUPABASE_SERVICE_ROLE_KEY`      | optional    | Server-only; never prefix with `NEXT_PUBLIC_`.         |
-| `ADMIN_AREA_ENABLED`             | no          | Opens `/admin`; a signed-in session is still required. |
-| `AUTH_ENCRYPTION_KEY`            | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).   |
-| `ADMIN_IDENTIFIER_SALT`          | recommended | Keys the hashes of admin emails and addresses.         |
-| `ADMIN_SESSION_IDLE_MINUTES`     | no (30)     | Idle session lifetime.                                 |
-| `ADMIN_SESSION_ABSOLUTE_MINUTES` | no (720)    | Absolute session lifetime.                             |
+| Variable                            | Required    | Notes                                                  |
+| ----------------------------------- | ----------- | ------------------------------------------------------ |
+| `DATABASE_URL`                      | yes         | Server-side only. Never exposed to the browser.        |
+| `TEST_DATABASE_URL`                 | tests       | Database name must contain `test`.                     |
+| `NEXT_PUBLIC_SITE_URL`              | optional    | Canonical origin used for metadata.                    |
+| `SITE_NAME`                         | optional    | Fallback site name; real identity comes from DB.       |
+| `NEXT_PUBLIC_SUPABASE_URL`          | optional    | Storage base URL for public media.                     |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | optional    | Reserved for the storage milestone (D2).               |
+| `SUPABASE_SERVICE_ROLE_KEY`         | optional    | Server-only; never prefix with `NEXT_PUBLIC_`.         |
+| `ADMIN_AREA_ENABLED`                | no          | Opens `/admin`; a signed-in session is still required. |
+| `AUTH_ENCRYPTION_KEY`               | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).   |
+| `ADMIN_IDENTIFIER_SALT`             | recommended | Keys the hashes of admin emails and addresses.         |
+| `ADMIN_SESSION_IDLE_MINUTES`        | no (30)     | Idle session lifetime.                                 |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES`    | no (720)    | Absolute session lifetime.                             |
+| `RESEND_API_KEY`                    | no          | Enables the email notification adapter.                |
+| `CONTACT_FROM_EMAIL`                | no          | Verified sender for contact notification email.        |
+| `CONTACT_NOTIFICATION_EMAIL`        | no          | Owner inbox; falls back to the site contact email.     |
+| `CONTACT_WEBHOOK_URL`               | no          | Destination for signed outgoing contact webhooks.      |
+| `CONTACT_WEBHOOK_SECRET`            | no          | HMAC key for outgoing webhook signatures.              |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`    | no          | Shows the optional Cloudflare Turnstile widget.        |
+| `TURNSTILE_SECRET_KEY`              | no          | Verifies Turnstile tokens server-side.                 |
+| `CONTACT_RATE_LIMIT_WINDOW_MINUTES` | no (10)     | Abuse window for contact attempts.                     |
+| `CONTACT_RATE_LIMIT_MAX`            | no (5)      | Attempts allowed in that window.                       |
 
 One `.env.local` at the repository root is read by the app, the CLI scripts and the tests.
 Variables already present in the environment always win, so hosts and CI keep control.
@@ -148,8 +159,9 @@ Every public route is server-rendered from published content only (§20, §23): 
   it emits any tag.
 - **Readable dates.** `formatPeriod`, `formatMonthYear` and `formatDate` render "Mar 2024",
   "1 Feb 2025" and "Mar 2024 – Present" in UTC, never a raw database date.
-- **Contact without delivery.** The contact page shows the published email, profiles and contact
-  links; message delivery is Group F and is not faked.
+- **Contact is real.** The contact page shows the published email, profiles and links, and its
+  form writes a private message to the admin inbox. Delivery is never faked: an unconfigured
+  email or webhook adapter is recorded as skipped, while the in-app notification remains durable.
 
 ## Search, SEO, taxonomy and URLs (Group E)
 
@@ -171,6 +183,28 @@ changes keeps working through a recorded 301 (§50, §51).
 - **Redirect ledger.** `redirect` rows record old paths — a slug rename writes one automatically —
   and middleware (for detail URLs) or the catch-all route handler (for section and unknown paths)
   answers `301` for `PERMANENT` and `302` for `TEMPORARY`.
+
+## Contact, notifications, analytics and integrations (Group F)
+
+The public contact form writes a validated, spam-checked message into the private admin inbox
+(§43). The inbox supports every workflow status (`NEW`, `READ`, `IN_PROGRESS`, `RESPONDED`,
+`ARCHIVED`, `SPAM`), and every change is audited. A submission always creates a durable in-app
+notification; email and webhook delivery are optional adapters whose failure is recorded rather
+than reported as success.
+
+- **Spam protection.** A hidden honeypot field, a minimum form-fill time, a hashed-IP rate limit
+  and optional Cloudflare Turnstile run before a message is stored. Rejected attempts are counted
+  without filling the inbox.
+- **Adapter switches.** `/admin/integrations` controls email, first-party analytics and outgoing
+  webhooks. The database stores only whether an adapter is enabled and its last status; secrets
+  stay in the environment. A missing provider configuration is `MISCONFIGURED`, never `SENT`.
+- **Signed, retryable webhooks.** Contact events are queued in `webhook_delivery`; the HTTP
+  adapter signs the timestamp and exact body with HMAC-SHA256 and retries with a bounded backoff.
+- **Honest analytics.** First-party page views use a daily visitor hash and store no cookie or
+  raw IP address. While the analytics adapter is off, `/admin/analytics` says it is not connected
+  and the public site sends no events. There are no sample numbers.
+- **AI stays out until built.** No AI assistant, MCP server, SDK or public CLI is exposed. The AI
+  boundary in §40–§41 and §96–§98 is designed for, not implemented.
 
 ## Database
 
