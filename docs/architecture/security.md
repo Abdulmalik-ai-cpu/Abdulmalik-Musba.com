@@ -167,24 +167,26 @@ role later is a one-line change.
 
 ## Configuration
 
-| Variable                            | Required    | Purpose                                                |
-| ----------------------------------- | ----------- | ------------------------------------------------------ |
-| `DATABASE_URL`                      | yes         | Session, audit and throttle storage                    |
-| `AUTH_ENCRYPTION_KEY`               | for MFA     | 32-byte key, base64 or hex (`openssl rand -base64 32`) |
-| `ADMIN_IDENTIFIER_SALT`             | recommended | Keyed hashing of emails and IPs                        |
-| `ADMIN_SESSION_ABSOLUTE_MINUTES`    | no (720)    | Absolute session lifetime                              |
-| `ADMIN_SESSION_IDLE_MINUTES`        | no (30)     | Idle session lifetime                                  |
-| `ADMIN_AREA_ENABLED`                | no (false)  | Whether `/admin` is reachable at all                   |
-| `NEXT_PUBLIC_SITE_URL`              | recommended | Allowed origin and cookie `Secure` decision            |
-| `RESEND_API_KEY`                    | no          | Email notification adapter provider key                |
-| `CONTACT_FROM_EMAIL`                | no          | Verified sender for notification email                 |
-| `CONTACT_NOTIFICATION_EMAIL`        | no          | Owner inbox; falls back to the site contact email      |
-| `CONTACT_WEBHOOK_URL`               | no          | Signed outgoing webhook destination                    |
-| `CONTACT_WEBHOOK_SECRET`            | no          | HMAC key for outgoing webhook signatures               |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`    | no          | Shows the optional Turnstile widget                    |
-| `TURNSTILE_SECRET_KEY`              | no          | Verifies Turnstile tokens server-side                  |
-| `CONTACT_RATE_LIMIT_WINDOW_MINUTES` | no (10)     | Contact abuse window                                   |
-| `CONTACT_RATE_LIMIT_MAX`            | no (5)      | Attempts allowed in the window                         |
+| Variable                               | Required    | Purpose                                                |
+| -------------------------------------- | ----------- | ------------------------------------------------------ |
+| `DATABASE_URL`                         | yes         | Session, audit and throttle storage                    |
+| `AUTH_ENCRYPTION_KEY`                  | for MFA     | 32-byte key, base64 or hex (`openssl rand -base64 32`) |
+| `ADMIN_IDENTIFIER_SALT`                | recommended | Keyed hashing of emails and IPs                        |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES`       | no (720)    | Absolute session lifetime                              |
+| `ADMIN_SESSION_IDLE_MINUTES`           | no (30)     | Idle session lifetime                                  |
+| `ADMIN_AREA_ENABLED`                   | no (false)  | Whether `/admin` is reachable at all                   |
+| `NEXT_PUBLIC_SITE_URL`                 | recommended | Allowed origin and cookie `Secure` decision            |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no          | Public Supabase key; safe to expose                    |
+| `SUPABASE_SECRET_KEY`                  | no          | Supabase secret key; server-only, never public         |
+| `RESEND_API_KEY`                       | no          | Email notification adapter provider key                |
+| `CONTACT_FROM_EMAIL`                   | no          | Verified sender for notification email                 |
+| `CONTACT_NOTIFICATION_EMAIL`           | no          | Owner inbox; falls back to the site contact email      |
+| `CONTACT_WEBHOOK_URL`                  | no          | Signed outgoing webhook destination                    |
+| `CONTACT_WEBHOOK_SECRET`               | no          | HMAC key for outgoing webhook signatures               |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | no          | Shows the optional Turnstile widget                    |
+| `TURNSTILE_SECRET_KEY`                 | no          | Verifies Turnstile tokens server-side                  |
+| `CONTACT_RATE_LIMIT_WINDOW_MINUTES`    | no (10)     | Contact abuse window                                   |
+| `CONTACT_RATE_LIMIT_MAX`               | no (5)      | Attempts allowed in the window                         |
 
 ## Operational commands
 

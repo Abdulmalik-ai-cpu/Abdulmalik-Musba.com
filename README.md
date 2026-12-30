@@ -87,29 +87,29 @@ credential scan.
 
 ## Environment variables
 
-| Variable                            | Required    | Notes                                                  |
-| ----------------------------------- | ----------- | ------------------------------------------------------ |
-| `DATABASE_URL`                      | yes         | Server-side only. Never exposed to the browser.        |
-| `TEST_DATABASE_URL`                 | tests       | Database name must contain `test`.                     |
-| `NEXT_PUBLIC_SITE_URL`              | optional    | Canonical origin used for metadata.                    |
-| `SITE_NAME`                         | optional    | Fallback site name; real identity comes from DB.       |
-| `NEXT_PUBLIC_SUPABASE_URL`          | optional    | Storage base URL for public media.                     |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | optional    | Reserved for the storage milestone (D2).               |
-| `SUPABASE_SERVICE_ROLE_KEY`         | optional    | Server-only; never prefix with `NEXT_PUBLIC_`.         |
-| `ADMIN_AREA_ENABLED`                | no          | Opens `/admin`; a signed-in session is still required. |
-| `AUTH_ENCRYPTION_KEY`               | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).   |
-| `ADMIN_IDENTIFIER_SALT`             | recommended | Keys the hashes of admin emails and addresses.         |
-| `ADMIN_SESSION_IDLE_MINUTES`        | no (30)     | Idle session lifetime.                                 |
-| `ADMIN_SESSION_ABSOLUTE_MINUTES`    | no (720)    | Absolute session lifetime.                             |
-| `RESEND_API_KEY`                    | no          | Enables the email notification adapter.                |
-| `CONTACT_FROM_EMAIL`                | no          | Verified sender for contact notification email.        |
-| `CONTACT_NOTIFICATION_EMAIL`        | no          | Owner inbox; falls back to the site contact email.     |
-| `CONTACT_WEBHOOK_URL`               | no          | Destination for signed outgoing contact webhooks.      |
-| `CONTACT_WEBHOOK_SECRET`            | no          | HMAC key for outgoing webhook signatures.              |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`    | no          | Shows the optional Cloudflare Turnstile widget.        |
-| `TURNSTILE_SECRET_KEY`              | no          | Verifies Turnstile tokens server-side.                 |
-| `CONTACT_RATE_LIMIT_WINDOW_MINUTES` | no (10)     | Abuse window for contact attempts.                     |
-| `CONTACT_RATE_LIMIT_MAX`            | no (5)      | Attempts allowed in that window.                       |
+| Variable                               | Required    | Notes                                                       |
+| -------------------------------------- | ----------- | ----------------------------------------------------------- |
+| `DATABASE_URL`                         | yes         | Server-side only. Never exposed to the browser.             |
+| `TEST_DATABASE_URL`                    | tests       | Database name must contain `test`.                          |
+| `NEXT_PUBLIC_SITE_URL`                 | optional    | Canonical origin used for metadata.                         |
+| `SITE_NAME`                            | optional    | Fallback site name; real identity comes from DB.            |
+| `NEXT_PUBLIC_SUPABASE_URL`             | optional    | Storage base URL for public media.                          |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | optional    | Public Supabase key; safe in browser code.                  |
+| `SUPABASE_SECRET_KEY`                  | optional    | Server-only Supabase key; never prefix with `NEXT_PUBLIC_`. |
+| `ADMIN_AREA_ENABLED`                   | no          | Opens `/admin`; a signed-in session is still required.      |
+| `AUTH_ENCRYPTION_KEY`                  | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).        |
+| `ADMIN_IDENTIFIER_SALT`                | recommended | Keys the hashes of admin emails and addresses.              |
+| `ADMIN_SESSION_IDLE_MINUTES`           | no (30)     | Idle session lifetime.                                      |
+| `ADMIN_SESSION_ABSOLUTE_MINUTES`       | no (720)    | Absolute session lifetime.                                  |
+| `RESEND_API_KEY`                       | no          | Enables the email notification adapter.                     |
+| `CONTACT_FROM_EMAIL`                   | no          | Verified sender for contact notification email.             |
+| `CONTACT_NOTIFICATION_EMAIL`           | no          | Owner inbox; falls back to the site contact email.          |
+| `CONTACT_WEBHOOK_URL`                  | no          | Destination for signed outgoing contact webhooks.           |
+| `CONTACT_WEBHOOK_SECRET`               | no          | HMAC key for outgoing webhook signatures.                   |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | no          | Shows the optional Cloudflare Turnstile widget.             |
+| `TURNSTILE_SECRET_KEY`                 | no          | Verifies Turnstile tokens server-side.                      |
+| `CONTACT_RATE_LIMIT_WINDOW_MINUTES`    | no (10)     | Abuse window for contact attempts.                          |
+| `CONTACT_RATE_LIMIT_MAX`               | no (5)      | Attempts allowed in that window.                            |
 
 One `.env.local` at the repository root is read by the app, the CLI scripts and the tests.
 Variables already present in the environment always win, so hosts and CI keep control.

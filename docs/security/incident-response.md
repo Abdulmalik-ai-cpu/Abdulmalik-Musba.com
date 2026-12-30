@@ -76,7 +76,7 @@ report from a visitor.
 
 1. Vercel: revoke the token, remove the deployment's secrets, redeploy from a commit you trust, then
    re-add secrets. Check the deployment list for builds you did not trigger.
-2. Supabase (when it arrives, D2): rotate the service-role key and the database password, then
+2. Supabase (when it arrives, D2): rotate the secret key and the database password, then
    restart the affected services.
 3. GitHub: revoke the personal access token and any deploy key, review recent pushes and force a
    review of anything that landed without a pull request.

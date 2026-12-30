@@ -175,6 +175,9 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   the config exists, but no live deployment has been observed healthy.
 - Public surfaces never crash on a database outage: `loadIdentity()` returns `ready`,
   `not-configured` or `unavailable`, and `/api/health` is the authoritative 503 signal.
+- Supabase uses the current key names `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+  `SUPABASE_SECRET_KEY`; the retired `anon`/`service_role` names are not read. The secret key is
+  server-only. See `docs/operations/supabase-api-keys.md`.
 
 ## Conventions
 
