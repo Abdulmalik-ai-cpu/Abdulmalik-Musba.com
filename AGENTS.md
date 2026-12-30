@@ -166,9 +166,13 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 
 ## Deployment (Vercel)
 
-- The public site is the Vercel project rooted at `apps/web` (`abdulmalik-musba-com-web`). The
-  retired `…-admin` and `…-api` projects were deleted; the Super Admin Portal lives inside
-  `apps/web` as a route group and there is no separate API service.
+- The root `vercel.json` defines one service, `app`: a container built from the root `Dockerfile`
+  with a catch-all rewrite to `/`. There is no `web` Next.js service and no binding; the Super
+  Admin Portal lives inside `apps/web` as a route group and there is no separate API service.
+- Set `PORT=12000` in the Vercel project. The container listens on 12000 while Vercel routes to
+  port 80 by default.
+- Production deployment is still not claimed. The former Vercel project was deleted intentionally;
+  the config exists, but no live deployment has been observed healthy.
 - Public surfaces never crash on a database outage: `loadIdentity()` returns `ready`,
   `not-configured` or `unavailable`, and `/api/health` is the authoritative 503 signal.
 
@@ -207,9 +211,10 @@ experience.role_title)`).
   retries into a public page request.
 - Content export is `portfolio-export/v1` from `exportContent`; admin API and CLI share it.
   Private accounts, contact messages, analytics and error rows are excluded by design.
-- Vercel Hobby allows twelve serverless functions and this app builds 89 routes. Production
-  deployment is blocked until the owner upgrades the plan or runs the `Dockerfile`; do not claim
-  a production deployment until `/api/health` returns 200 at the public hostname.
+- Vercel Hobby allows twelve serverless functions and this app builds 89 routes. The root
+  `vercel.json` uses one container function instead, so the route count no longer blocks the
+  deployment. Do not claim a production deployment until `/api/health` returns 200 at the public
+  hostname.
 
 ## Gotchas
 

@@ -7,8 +7,8 @@ website, design system and brand**, **Sub-Master E: search, SEO, taxonomy and UR
 **Sub-Master F: contact, notifications, analytics, integrations and AI boundaries**,
 **Sub-Master G: infrastructure, deployment and operations**, and
 **Sub-Master H: testing, documentation and production audit**. The code and test audit is
-complete; the production hosting decision is intentionally open because the former Vercel project
-was deleted by the owner.
+complete. The root `vercel.json` configures one Vercel container service, but no production
+deployment has been observed healthy because the former Vercel project was deleted by the owner.
 
 The repository is content-empty by design: no sample biography, project, publication or
 achievement is committed, and the website shows an explicit empty state until the owner enters
@@ -242,11 +242,11 @@ monitoring dependency.
   without accounts, contact messages, analytics or error rows.
 - **Jobs and environments.** `npm run ops:jobs` drains due scheduled publication and queued
   webhooks; development, test, staging and production use separate databases and secrets.
-- **Deployment is not claimed as done.** The build has 89 routes and Vercel Hobby allows twelve
-  serverless functions; the previous deployment was refused with
-  `exceeded_serverless_functions_per_deployment`. The pipeline is green locally, and a
-  single-process `Dockerfile` is provided as the portable option. The owner must upgrade the
-  Vercel plan or run the container target before production is reported healthy. See
+- **Deployment is configured, not verified.** The root `vercel.json` runs one service, `app`,
+  as a container from the repository root. One container function avoids Hobby's twelve-function
+  serverless limit, so the previous `exceeded_serverless_functions_per_deployment` failure is no
+  longer a reason to split the monolith. Set `PORT=12000` in the Vercel project. Production is
+  still not claimed until `/api/health` returns `200` at the public hostname. See
   [deployment](docs/operations/deployment.md).
 
 ## Testing and production audit (Group H)
@@ -264,8 +264,9 @@ The acceptance evidence is executable, not a checklist copied into a document:
   the evidence and the honest limits.
 
 The audit does **not** claim a production deployment: the former Vercel project was deleted
-intentionally and no replacement host has been chosen. The Docker target and production server
-are verified locally, but they are not a live production service.
+intentionally and no replacement deployment has been observed healthy. A single-container
+`vercel.json` is configured, and the Docker target and production server are verified locally,
+but they are not a live production service.
 
 ## Database
 
