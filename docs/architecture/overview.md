@@ -194,7 +194,7 @@ The database query still applies visibility, deletion and the publishing gate on
 `scripts/ops-*.ts` and `scripts/export-content.ts` are the operational CLI surface:
 `ops:backup`/`ops:backup:verify`/`ops:restore` for the tested dump, `ops:jobs` for scheduled
 publication and queued webhooks, and `export:content` for the portable JSON export that the admin
-endpoint also serves. Details and the current Vercel plan blocker are in
+endpoint also serves. Details and the current Vercel single-container deployment shape are in
 [deployment](../operations/deployment.md), [backup and recovery](../operations/backup-and-restore.md),
 [monitoring](../operations/monitoring-and-health.md), [jobs and caching](../operations/jobs-and-caching.md)
 and [content portability](../operations/content-portability.md).
@@ -210,8 +210,8 @@ accessibility and responsive-CSS evidence described in
 
 The audit in [production readiness](../audits/production-readiness.md) maps every §132 item to a
 test or live observation. It explicitly leaves production deployment unverified because the
-former Vercel project was deleted by the owner; no local result is presented as a production
-deployment (§131).
+former Vercel project was deleted by the owner. A root `vercel.json` now configures one container
+service, but no local result is presented as a production deployment (§131).
 
 ## Request flow
 

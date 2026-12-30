@@ -37,7 +37,7 @@ exposure with the advisory tracked. Do not report the audit as clean while it is
 | Development | local `portfolio_dev`                | daily work, destructive reset allowed | `.env.local`; never point at production                           |
 | Test        | local `portfolio_test`               | Vitest, truncates tables              | name must contain `test`; `tests/test-database.ts` refuses others |
 | Staging     | separate Supabase project or DB      | rehearsal for migration and restore   | same code, separate secrets, no indexing, basic auth              |
-| Production  | Supabase Postgres + Vercel/container | the owner’s public site               | no dev database URL, no `ADMIN_AREA_ENABLED` without a session    |
+| Production  | Supabase Postgres + Vercel container | the owner’s public site               | no dev database URL, no `ADMIN_AREA_ENABLED` without a session    |
 
 Configuration is read by `@portfolio/config`: the nearest `.env.local`/`.env` is loaded, but
 variables already present in the host environment win. This makes the host the authority and
@@ -49,6 +49,7 @@ prevents a committed file from silently redirecting production. Never put a prod
 | Variable                       | Production                                       |
 | ------------------------------ | ------------------------------------------------ |
 | `DATABASE_URL`                 | Supabase pooler/connection string; server-only   |
+| `PORT`                         | `12000`; the container listens on this port      |
 | `NEXT_PUBLIC_SITE_URL`         | `https://<domain>` — canonical URLs and sitemap  |
 | `SITE_NAME`                    | fallback before the identity row exists          |
 | `ADMIN_AREA_ENABLED`           | `true` only where the portal should be reachable |
@@ -86,6 +87,10 @@ Supabase Storage bucket (D2) or another object store. Media metadata and paths a
 bytes are in the bucket. A database restore without the matching media restore produces broken
 images, not invented ones. Back up the bucket separately and rehearse a media restore (§45).
 
+The repository currently ships only the local filesystem driver. A Vercel container filesystem is
+ephemeral, so uploads written through that driver cannot be treated as durable. Do not enable
+production media uploads until a durable object-store driver is implemented and exercised.
+
 ## Domain, TLS and redirects
 
 - The primary personal domain is the canonical origin. Add `www` only as a redirect to the
@@ -97,37 +102,51 @@ images, not invented ones. Back up the bucket separately and rehearse a media re
 - `/search` is `NOINDEX`; `/admin` and `/api` are refused by robots; the sitemap lists published
   public routes only.
 
-## Deployment options and the Vercel blocker
+## Vercel service configuration
 
-The confirmed stack is Vercel (D2). The application builds successfully with Next 15 and runs
-with `npm run start` on port 12000. It has **89 route entries** in the production build.
+The confirmed stack is Vercel (D2). The root `vercel.json` defines one service, `app`:
 
-The previous Vercel deployment failed with `exceeded_serverless_functions_per_deployment`. The
-team is on the Hobby plan, which limits a deployment to twelve serverless functions; Next’s App
-Router emits a function per route (public pages, admin pages and API handlers). The former
-project was deleted intentionally by the owner, so there is no current production deployment to
-describe as healthy. This is an infrastructure-plan decision, not a code failure. The current
-audit status is recorded in
-[the production readiness audit](../audits/production-readiness.md): deployment is the one
-unverified §132 item. It must be resolved by one of:
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "app" } }]
+}
+```
 
-1. **Upgrade the Vercel team to a plan whose function limit covers this route count** (the
-   conventional fix; no code change), then connect the repository, set the environment variables,
-   apply migrations and deploy the green commit.
-2. **Run the container target** in this repository on a host that runs one Node process:
-   ```bash
-   docker build -t portfolio .
-   docker run --env-file .env.production -p 12000:12000 portfolio
-   ```
-   Point the host health check at `/api/health` and run `ops:jobs` from its scheduler. The
-   `Dockerfile` is deliberately a single process; it is not a Vercel artifact. It has been built
-   and its container answered `/api/health` with `200` against the local database.
-3. Do **not** solve this by deleting routes or turning the portal into a fake static page. A
-   twelve-function rewrite would be a different application.
+`app` is a container service rooted at the repository root. It builds the existing `Dockerfile`
+and receives every public path through the catch-all. There is no `web` Next.js service and no
+service binding: this is one Next.js application, and a second service would rebuild the same code
+without a request source.
 
-Until one option is executed and `/api/health` answers `200` at the public hostname, production
-deployment is **not** claimed. The local production server has been verified:
-`GET /api/health` → `200`, 13 migrations, database/application/storage/jobs/errors `ok`.
+The container listens on port 12000. Set `PORT=12000` in the Vercel project as well; Vercel's
+container runtime routes to port 80 by default, so without the variable the container and router
+disagree.
+
+Vercel Hobby limits a deployment to twelve functions. This layout creates one container function
+instead of one function per App Router route, so the previous
+`exceeded_serverless_functions_per_deployment` failure is avoided. Vercel Services and the
+container runtime are beta; the trade-off is a Docker image build and container cold starts
+instead of the native Next.js build path.
+
+Production is still **not** claimed. The former Vercel project was deleted intentionally and no
+replacement project has been created or observed healthy. The current audit status is in
+[the production readiness audit](../audits/production-readiness.md). To complete the deployment:
+
+1. Create the Vercel project from the repository root and set `PORT=12000` plus the whole host
+   configuration table.
+2. Apply migrations from a trusted shell against the production database.
+3. Deploy a commit whose `verify` run is green.
+4. Confirm `/api/health` answers `200` at the public hostname and `/admin/login` is guarded.
+
+Do not solve the function limit by deleting routes or turning the portal into a static page. A
+twelve-function rewrite would be a different application.
 
 ## Rollback
 
@@ -143,10 +162,10 @@ deployment is **not** claimed. The local production server has been verified:
 
 ## Cost control (§121)
 
-One small PostgreSQL database, one application process or a serverless deployment, one object
-bucket and a daily logical backup are enough. Caching reduces database work. Do not add a queue
-service, a search cluster, a metrics cluster or a second CMS for a single-owner portfolio. The
-container option is intentionally a single process; scale only when measured traffic requires it.
+One small PostgreSQL database, one application container, one object bucket and a daily logical
+backup are enough. Caching reduces database work. Do not add a queue service, a search cluster, a
+metrics cluster or a second CMS for a single-owner portfolio. The container option is intentionally
+a single process; scale only when measured traffic requires it.
 
 Related: [backup and recovery](./backup-and-restore.md),
 [monitoring and health](./monitoring-and-health.md), [content portability](./content-portability.md),

@@ -23,10 +23,12 @@ container path is in `Dockerfile`, and the database schema is in `database/migra
    pooler connection string as `DATABASE_URL`; do not use the service-role key in the web process.
 2. **Storage.** Create one private bucket and set `STORAGE_BUCKET`; set the storage driver
    credentials in the host secret store. Keep the bucket private; public media is served by the
-   application route.
-3. **Application host.** Connect the repository at the `apps/web` root for Vercel, or build the
-   `Dockerfile` for a container host. Set every variable in the deployment table. Keep
-   `ADMIN_AREA_ENABLED` false until the Super Admin is created.
+   application route. The current repository has only a local filesystem driver, so media uploads
+   are not durable on Vercel until the object-store driver is implemented.
+3. **Application host.** Create the Vercel project from the repository root; the root
+   `vercel.json` runs one `app` container service from the `Dockerfile`. Set `PORT=12000` and
+   every variable in the deployment table. Keep `ADMIN_AREA_ENABLED` false until the Super Admin
+   is created.
 4. **Database migration.** Run `npm run db:migrate` from a one-off job or trusted shell before the
    new application version receives traffic.
 5. **Domain and TLS.** Point the primary domain at the host, add `www` only as a redirect, and let
