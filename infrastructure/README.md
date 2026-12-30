@@ -20,7 +20,7 @@ container path is in `Dockerfile`, and the database schema is in `database/migra
 ## Provider setup order
 
 1. **PostgreSQL.** Create a Supabase project (production) and a separate staging project. Store the
-   pooler connection string as `DATABASE_URL`; do not use the service-role key in the web process.
+   pooler connection string as `DATABASE_URL`; do not use the secret key in the web process.
 2. **Storage.** Create one private bucket and set `STORAGE_BUCKET`; set the storage driver
    credentials in the host secret store. Keep the bucket private; public media is served by the
    application route. The current repository has only a local filesystem driver, so media uploads
@@ -40,10 +40,11 @@ container path is in `Dockerfile`, and the database schema is in `database/migra
 
 ## Secrets
 
-Supabase URL/anon key, service-role key (server only), `AUTH_ENCRYPTION_KEY`,
-`ADMIN_IDENTIFIER_SALT`, email/webhook/Turnstile keys and the database URL are secret values.
-They belong in the host secret store and the owner’s password manager. The repository contains
-names and empty placeholders only. A backup manifest records names, never values.
+The Supabase secret key (server only), `AUTH_ENCRYPTION_KEY`, `ADMIN_IDENTIFIER_SALT`,
+email/webhook/Turnstile keys and the database URL are secret values. The Supabase URL and
+publishable key are public identifiers. Secret values belong in the host secret store and the
+owner’s password manager. The repository contains names and empty placeholders only. A backup
+manifest records names, never values.
 
 ## Why not a second infrastructure tool
 

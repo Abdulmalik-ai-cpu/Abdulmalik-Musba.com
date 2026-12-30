@@ -7,6 +7,7 @@
 | [Jobs and caching](./jobs-and-caching.md)             | §54/§68/§83: cron entry point and cache invalidation             |
 | [Content portability](./content-portability.md)       | §69/§70/§102: JSON export, scope and import contract             |
 | [Deployment](./deployment.md)                         | §61–§63/§115: pipeline, environments, hosting decision, rollback |
+| [Supabase API keys](./supabase-api-keys.md)           | Publishable/secret key migration and legacy key retirement       |
 | [Group H report](./group-h-report.md)                 | §64/§65/§132/§133: test evidence and audit result                |
 | [Production audit](../audits/production-readiness.md) | §132/§133: item-by-item evidence and honest limits               |
 

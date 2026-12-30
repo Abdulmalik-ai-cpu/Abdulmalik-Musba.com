@@ -42,22 +42,24 @@ exposure with the advisory tracked. Do not report the audit as clean while it is
 Configuration is read by `@portfolio/config`: the nearest `.env.local`/`.env` is loaded, but
 variables already present in the host environment win. This makes the host the authority and
 prevents a committed file from silently redirecting production. Never put a production
-`DATABASE_URL` or service-role key in a repository file.
+`DATABASE_URL`, `SUPABASE_SECRET_KEY` or another API secret in a repository file.
 
 ## Required host configuration
 
-| Variable                       | Production                                       |
-| ------------------------------ | ------------------------------------------------ |
-| `DATABASE_URL`                 | Supabase pooler/connection string; server-only   |
-| `PORT`                         | `12000`; the container listens on this port      |
-| `NEXT_PUBLIC_SITE_URL`         | `https://<domain>` — canonical URLs and sitemap  |
-| `SITE_NAME`                    | fallback before the identity row exists          |
-| `ADMIN_AREA_ENABLED`           | `true` only where the portal should be reachable |
-| `AUTH_ENCRYPTION_KEY`          | 32-byte base64/hex; required for MFA enrolment   |
-| `ADMIN_IDENTIFIER_SALT`        | stable salt for admin email/IP hashes            |
-| `STORAGE_*` or Supabase values | media bucket and credentials                     |
-| `RESEND_API_KEY`, `CONTACT_*`  | only when the owner enables email/webhooks       |
-| `NEXT_PUBLIC_TURNSTILE_*`      | only when Turnstile is enabled                   |
+| Variable                               | Production                                       |
+| -------------------------------------- | ------------------------------------------------ |
+| `DATABASE_URL`                         | Supabase pooler/connection string; server-only   |
+| `PORT`                                 | `12000`; the container listens on this port      |
+| `NEXT_PUBLIC_SITE_URL`                 | `https://<domain>` — canonical URLs and sitemap  |
+| `SITE_NAME`                            | fallback before the identity row exists          |
+| `ADMIN_AREA_ENABLED`                   | `true` only where the portal should be reachable |
+| `AUTH_ENCRYPTION_KEY`                  | 32-byte base64/hex; required for MFA enrolment   |
+| `ADMIN_IDENTIFIER_SALT`                | stable salt for admin email/IP hashes            |
+| `STORAGE_*` or Supabase values         | media bucket and credentials                     |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public Supabase key; safe to expose              |
+| `SUPABASE_SECRET_KEY`                  | server-only Supabase key; never `NEXT_PUBLIC_`   |
+| `RESEND_API_KEY`, `CONTACT_*`          | only when the owner enables email/webhooks       |
+| `NEXT_PUBLIC_TURNSTILE_*`              | only when Turnstile is enabled                   |
 
 Generate `AUTH_ENCRYPTION_KEY` with `openssl rand -base64 32`; store it in the host secret store
 and in the owner’s password manager. Losing it does not lose content, but it invalidates existing
@@ -90,6 +92,8 @@ images, not invented ones. Back up the bucket separately and rehearse a media re
 The repository currently ships only the local filesystem driver. A Vercel container filesystem is
 ephemeral, so uploads written through that driver cannot be treated as durable. Do not enable
 production media uploads until a durable object-store driver is implemented and exercised.
+
+The Supabase key migration is covered in [Supabase API keys](./supabase-api-keys.md).
 
 ## Domain, TLS and redirects
 
