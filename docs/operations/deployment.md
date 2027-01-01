@@ -56,6 +56,8 @@ prevents a committed file from silently redirecting production. Never put a prod
 | `AUTH_ENCRYPTION_KEY`                  | 32-byte base64/hex; required for MFA enrolment   |
 | `ADMIN_IDENTIFIER_SALT`                | stable salt for admin email/IP hashes            |
 | `STORAGE_*` or Supabase values         | media bucket and credentials                     |
+| `NEXT_PUBLIC_SUPABASE_URL`             | public Supabase project URL                      |
+| `SUPABASE_URL`                         | server-side Supabase URL; falls back to public   |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public Supabase key; safe to expose              |
 | `SUPABASE_SECRET_KEY`                  | server-only Supabase key; never `NEXT_PUBLIC_`   |
 | `RESEND_API_KEY`, `CONTACT_*`          | only when the owner enables email/webhooks       |
@@ -68,7 +70,8 @@ TOTP seeds and forces re-enrolment.
 ## Database migrations
 
 Apply migrations **before** the new application version starts, from a host that can reach the
-database:
+database. The Supabase Auth administrator flow requires `0014_supabase_auth.sql`; do not create
+the Auth user until that migration is applied:
 
 ```bash
 npm run db:status
@@ -93,7 +96,8 @@ The repository currently ships only the local filesystem driver. A Vercel contai
 ephemeral, so uploads written through that driver cannot be treated as durable. Do not enable
 production media uploads until a durable object-store driver is implemented and exercised.
 
-The Supabase key migration is covered in [Supabase API keys](./supabase-api-keys.md).
+The Supabase key migration is covered in [Supabase API keys](./supabase-api-keys.md). The
+first-administrator flow is in [Admin bootstrap](./admin-bootstrap.md).
 
 ## Domain, TLS and redirects
 

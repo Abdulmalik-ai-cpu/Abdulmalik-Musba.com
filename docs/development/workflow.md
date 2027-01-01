@@ -40,10 +40,12 @@ Then run `npm run db:migrate` and `npm run db:status`.
 ## Administrative operations
 
 These commands are the only way to create the account, recover it or clear a lost second factor.
-They read `DATABASE_URL`, `AUTH_ENCRYPTION_KEY` and `ADMIN_IDENTIFIER_SALT` from the environment.
+`auth:create-admin` reads `SUPABASE_URL`/`SUPABASE_SECRET_KEY` and does not connect to PostgreSQL;
+it prints the SQL that links the Auth UUID to the application role. The recovery commands read
+`DATABASE_URL`, `AUTH_ENCRYPTION_KEY` and `ADMIN_IDENTIFIER_SALT`.
 
 ```bash
-npm run auth:create-admin -- --email owner@example.com   # prints a generated password once
+npm run auth:create-admin -- --email owner@example.com   # Supabase Auth + SQL output; no DB connection
 npm run auth:recover -- --email owner@example.com        # prints a single-use token (30 minutes)
 npm run auth:reset-mfa -- --email owner@example.com      # clears the authenticator, revokes sessions
 ```

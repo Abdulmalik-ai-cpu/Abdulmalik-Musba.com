@@ -9,3 +9,5 @@ export * from './csrf';
 export * from './uploads';
 export * from './auth/throttle';
 export * from './auth/service';
+
+export * from './supabase/admin';

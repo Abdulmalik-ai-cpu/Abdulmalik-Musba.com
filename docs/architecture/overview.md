@@ -123,9 +123,11 @@ schemas, and no client bundle may import `@portfolio/database` (it pulls in `pg`
 ## Security (Group B)
 
 `0008_security` adds the administrative account, server-side sessions, second-factor state,
-the login-attempt ledger, recovery tokens and the audit trail. `packages/security` holds the
-primitives (scrypt, TOTP, tokens, AES-GCM, redaction, upload policy) and the authentication
-service; `apps/web` exposes `/admin` and `/api/v1/admin` on top of it.
+the login-attempt ledger, recovery tokens and the audit trail. `0014_supabase_auth` links the
+account to Supabase Auth; new passwords are owned there, while legacy local scrypt rows remain
+transition-only. `packages/security` holds the primitives (Supabase Auth adapter, TOTP, tokens,
+AES-GCM, redaction, upload policy) and the authentication service; `apps/web` exposes `/admin`
+and `/api/v1/admin` on top of it.
 
 Every admin page validates the session in a server component layout, and every admin API handler
 calls one guard that checks the session and the permission. The details — threat boundaries,

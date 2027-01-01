@@ -17,11 +17,12 @@ states the decision under a heading, and records what it costs.
 | 0010 | [Infrastructure, deployment and operations](./0010-infrastructure-and-operations.md)                             | §45, §46, §54, §61–§63, §67–§70, §83, §102, §115–§122  | Group G         |
 | 0011 | [Testing and production audit](./0011-testing-and-production-audit.md)                                           | §64, §65, §71, §72, §78, §132, §133                    | Group H         |
 | 0012 | [Vercel single container service](./0012-vercel-single-container-service.md)                                     | §61, §62, §63, §115                                    | Deployment      |
+| 0013 | [Supabase Auth for administrator passwords](./0013-supabase-auth.md)                                             | §34, §36, §114                                         | Authentication  |
 
 Group A's acceptance asked for ADRs covering the stack, the database and the content model: 0001,
 0003 and 0004 respectively. Group B added 0002; Group C added 0006; Group D added 0007; Group E
 added 0008; Group F added 0009; Group G added 0010; Group H added 0011. The Vercel deployment
-shape added 0012.
+shape added 0012; the Supabase Auth administrator bootstrap added 0013.
 
 A decision is superseded by writing a new record and marking the old one; records are never
 rewritten to say what they should have said at the time.

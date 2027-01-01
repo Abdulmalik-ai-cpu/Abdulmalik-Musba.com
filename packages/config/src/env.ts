@@ -45,6 +45,8 @@ const serverEnvSchema = z.object({
   ),
   NEXT_PUBLIC_SITE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
+  /** Server-side Supabase URL; falls back to NEXT_PUBLIC_SUPABASE_URL when omitted. */
+  SUPABASE_URL: optionalUrl,
   /** Safe to expose: Supabase publishable key (`sb_publishable_...`). */
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalString,
   /** Server-only: Supabase secret key (`sb_secret_...`). Never expose to the browser. */

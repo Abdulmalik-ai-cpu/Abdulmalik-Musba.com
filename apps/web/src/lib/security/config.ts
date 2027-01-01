@@ -1,6 +1,10 @@
 import { getServerEnv } from '@portfolio/config';
 import { getDefaultPool } from '@portfolio/database';
-import { decodeEncryptionKey, type AuthServiceOptions } from '@portfolio/security';
+import {
+  decodeEncryptionKey,
+  supabaseAuthFromEnv,
+  type AuthServiceOptions,
+} from '@portfolio/security';
 
 /**
  * Translates server configuration into the authentication service options (§105). Missing
@@ -23,6 +27,7 @@ export function authServiceOptions(): AuthServiceOptions {
       absoluteMinutes: env.ADMIN_SESSION_ABSOLUTE_MINUTES,
       idleMinutes: env.ADMIN_SESSION_IDLE_MINUTES,
     },
+    supabaseAuth: supabaseAuthFromEnv(env),
   };
 }
 

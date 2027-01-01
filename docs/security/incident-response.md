@@ -46,6 +46,8 @@ session with an unfamiliar user agent.
    encrypted.
 5. `ADMIN_IDENTIFIER_SALT` leak: rotate it. Older rows keep the old hashes; that only weakens
    correlation, never authentication.
+6. `SUPABASE_SECRET_KEY` leak: revoke/rotate it in Supabase, update the server environment,
+   redeploy, and review Supabase Auth users and sessions. It can mint users and change passwords.
 
 ## 3. Malicious upload
 
@@ -68,7 +70,7 @@ report from a visitor.
 2. Close the vector: revoke sessions, change the password, fix the query or route, redeploy.
 3. Preserve evidence: export the relevant `audit_log` rows and the deployment's access logs.
 4. Rotate secrets that could have been read: `DATABASE_URL`, `AUTH_ENCRYPTION_KEY`,
-   `ADMIN_IDENTIFIER_SALT`, provider tokens.
+   `ADMIN_IDENTIFIER_SALT`, `SUPABASE_SECRET_KEY`, provider tokens.
 5. Notify affected people where the law requires it. The owner decides and records the decision.
 6. Add a regression test that fails on the vector before closing the incident.
 
@@ -76,8 +78,8 @@ report from a visitor.
 
 1. Vercel: revoke the token, remove the deployment's secrets, redeploy from a commit you trust, then
    re-add secrets. Check the deployment list for builds you did not trigger.
-2. Supabase (when it arrives, D2): rotate the secret key and the database password, then
-   restart the affected services.
+2. Supabase: rotate the secret key and the database password, then restart the affected
+   services. Review Auth users, sessions and password changes.
 3. GitHub: revoke the personal access token and any deploy key, review recent pushes and force a
    review of anything that landed without a pull request.
 4. Anything an integration could reach is compromised by association: rotate the database URL and

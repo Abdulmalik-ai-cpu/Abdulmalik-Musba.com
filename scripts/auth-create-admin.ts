@@ -1,29 +1,35 @@
-import { createSuperAdmin } from '@portfolio/security';
-import { createCliContext, generatePassword, parseArgs, readStdin, requireFlag } from './auth-cli';
+import { createSupabaseAdminUser, generateAdminPassword } from '@portfolio/security';
+import { createSupabaseAuthContext, parseArgs, readStdin, requireFlag } from './auth-cli';
 
 const args = parseArgs(process.argv.slice(2));
 const email = requireFlag(args, 'email');
-const password = args.switches.has('password-stdin') ? await readStdin() : generatePassword();
-const generated = !args.switches.has('password-stdin');
+const suppliedPassword = args.switches.has('password-stdin');
+const password = suppliedPassword ? await readStdin() : generateAdminPassword();
 
-const { pool, options } = createCliContext();
+const provider = createSupabaseAuthContext();
 
 try {
-  const user = await createSuperAdmin(options, { email, password });
-  console.log(`Created administrator ${user.email} (${user.id}).`);
+  const created = await createSupabaseAdminUser(provider, { email, password });
 
-  if (generated) {
+  console.log(`Created Supabase Auth user ${created.email}.`);
+  console.log(`Auth user UUID: ${created.authUserId}`);
+
+  if (!suppliedPassword) {
     console.log('');
     console.log('Password (shown once, store it in your password manager):');
     console.log(`  ${password}`);
-    console.log('');
-    console.log('Change it after the first sign-in and enrol a second factor at /admin/security.');
   } else {
     console.log('Password accepted from standard input.');
   }
+
+  console.log('');
+  console.log('Role provisioning is NOT complete yet.');
+  console.log('Run the following statement in the Supabase SQL Editor:');
+  console.log('');
+  console.log(created.sql);
+  console.log('After it succeeds, verify that the result row shows role SUPER_ADMIN.');
+  console.log('Keep the UUID above: it is the recovery handle if provisioning fails.');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
-} finally {
-  await pool.end();
 }
