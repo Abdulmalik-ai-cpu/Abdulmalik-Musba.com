@@ -74,7 +74,7 @@ credential scan.
 | `npm run typecheck`         | `tsc --noEmit` in every workspace                               |
 | `npm test`                  | Vitest unit and integration suites                              |
 | `npm run db:migrate`        | Apply pending migrations (transactional, checksummed)           |
-| `npm run db:baseline`       | Record SQL that was applied by hand (`-- --confirm` to write)   |
+| `npm run db:baseline`       | Record SQL applied by hand (`--confirm` writes, `--print-sql`)  |
 | `npm run db:status`         | List applied and pending migrations, and flag unrecorded SQL    |
 | `npm run db:reset`          | Drop and rebuild a `dev`/`test` database (`-- --yes` required)  |
 | `npm run ops:backup`        | Write a checksummed PostgreSQL dump, media archive and manifest |

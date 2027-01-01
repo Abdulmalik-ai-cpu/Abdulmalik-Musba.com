@@ -132,6 +132,23 @@ export function migrationDrops(sql: string): MigrationObject[] {
   return found;
 }
 
+/**
+ * Objects a file is expected to have left behind: what it creates, minus what a later file drops.
+ * A dropped object proves nothing about the file, so it must not be required.
+ */
+export function requiredObjects(files: MigrationFile[], index: number): MigrationObject[] {
+  const file = files[index];
+  if (!file) return [];
+
+  const replaced = new Set(
+    files
+      .slice(index + 1)
+      .flatMap((later) => migrationDrops(later.sql))
+      .map(objectKey),
+  );
+  return migrationObjects(file.sql).filter((object) => !replaced.has(objectKey(object)));
+}
+
 function objectKey(object: MigrationObject): string {
   return `${object.kind}:${object.name}`;
 }
@@ -199,14 +216,8 @@ export async function inspectMigrations(
   const present = await presentObjects(db);
 
   return files.map((file, index) => {
-    const replaced = new Set(
-      files
-        .slice(index + 1)
-        .flatMap((later) => migrationDrops(later.sql))
-        .map(objectKey),
-    );
     const objects = migrationObjects(file.sql);
-    const required = objects.filter((object) => !replaced.has(objectKey(object)));
+    const required = requiredObjects(files, index);
     const missing = required.filter((object) => !present.has(objectKey(object)));
     const presentCount = required.length - missing.length;
 
