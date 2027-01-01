@@ -19,6 +19,7 @@ import {
   recordLoginAttempt,
   recordLoginFailure,
   recordLoginSuccess,
+  releaseLoginChallenge,
   revokeAdminSession,
   revokeOtherAdminSessions,
   setAdminPendingMfa,
@@ -38,6 +39,8 @@ import {
   DEFAULT_SESSION_ABSOLUTE_MINUTES,
   DEFAULT_SESSION_IDLE_MINUTES,
   DEFAULT_THROTTLE_POLICY,
+  DEFAULT_TOTP_WINDOW,
+  MAX_TOTP_WINDOW,
   SESSION_TOUCH_INTERVAL_SECONDS,
   type ThrottlePolicy,
 } from '../constants';
@@ -66,6 +69,8 @@ export interface AuthPolicy {
   challengeMinutes: number;
   recoveryMinutes: number;
   throttle: ThrottlePolicy;
+  /** Accepted TOTP drift in 30-second steps, clamped to `MAX_TOTP_WINDOW`. */
+  totpWindow: number;
 }
 
 export interface AuthServiceOptions {
@@ -112,7 +117,8 @@ export type LoginResult =
 export type MfaResult =
   | { status: 'authenticated'; session: AuthenticatedSession }
   | { status: 'invalid_challenge' }
-  | { status: 'invalid_code' };
+  | { status: 'invalid_code' }
+  | { status: 'rate_limited'; retryAfterSeconds: number };
 
 export interface SessionContext {
   sessionId: string;
@@ -146,6 +152,7 @@ function resolveOptions(options: AuthServiceOptions): Resolved {
       challengeMinutes: options.policy?.challengeMinutes ?? DEFAULT_LOGIN_CHALLENGE_MINUTES,
       recoveryMinutes: options.policy?.recoveryMinutes ?? DEFAULT_RECOVERY_TOKEN_MINUTES,
       throttle: options.policy?.throttle ?? DEFAULT_THROTTLE_POLICY,
+      totpWindow: clampTotpWindow(options.policy?.totpWindow),
     },
     now: options.now ?? (() => new Date()),
     issuer: options.issuer ?? 'Personal Portfolio',
@@ -154,6 +161,11 @@ function resolveOptions(options: AuthServiceOptions): Resolved {
 }
 
 const minutesFrom = (from: Date, count: number): Date => new Date(from.getTime() + count * 60_000);
+
+function clampTotpWindow(value: number | undefined): number {
+  if (!Number.isInteger(value)) return DEFAULT_TOTP_WINDOW;
+  return Math.min(Math.max(value as number, 0), MAX_TOTP_WINDOW);
+}
 
 const truncate = (value: string | null | undefined, limit: number): string | null => {
   if (!value) return null;
@@ -406,6 +418,7 @@ async function verifySecondFactor(
 
   const verification = verifyTotpCode(secret, code, {
     at: Math.floor(ctx.now().getTime() / 1000),
+    window: ctx.policy.totpWindow,
   });
   if (!verification.valid || verification.counter === undefined) return { status: 'invalid' };
 
@@ -422,7 +435,8 @@ export async function completeMfaChallenge(
 ): Promise<MfaResult> {
   const ctx = resolveOptions(options);
   const now = ctx.now();
-  const claimed = await consumeLoginChallenge(ctx.db, hashToken(input.challengeToken), now);
+  const challengeHash = hashToken(input.challengeToken);
+  const claimed = await consumeLoginChallenge(ctx.db, challengeHash, now);
 
   if (!claimed) return { status: 'invalid_challenge' };
 
@@ -433,9 +447,33 @@ export async function completeMfaChallenge(
 
   const emailHash = hashIdentifier(user.email, ctx.identifierSalt);
   const ipHash = input.ipHash ?? null;
+
+  // The second factor is as guessable as a password step, so it is throttled the same way. The
+  // challenge is released on a rejected code, which is only safe while this guard holds.
+  const failures = await countLoginFailures(ctx.db, {
+    emailHash,
+    ipHash,
+    since: minutesFrom(now, -ctx.policy.throttle.windowMinutes),
+  });
+  const decision = evaluateThrottle(
+    {
+      emailFailures: failures.emailFailures,
+      ipFailures: failures.ipFailures,
+      lockedUntil: user.lockedUntil,
+    },
+    ctx.policy.throttle,
+    now,
+  );
+
+  if (!decision.allowed) {
+    await releaseLoginChallenge(ctx.db, challengeHash, now);
+    return { status: 'rate_limited', retryAfterSeconds: decision.retryAfterSeconds };
+  }
+
   const result = await verifySecondFactor(ctx, user, input.code, user.mfaSecretEncrypted);
 
   if (result.status !== 'ok') {
+    await releaseLoginChallenge(ctx.db, challengeHash, now);
     const outcome: LoginOutcome = result.status === 'replay' ? 'MFA_REPLAYED' : 'MFA_FAILED';
     await recordLoginAttempt(ctx.db, { emailHash, ipHash, outcome, at: now });
     await audit(ctx, {
@@ -658,7 +696,7 @@ export async function confirmMfaEnrolment(
     return { status: 'invalid_code' };
   }
 
-  await activateAdminMfa(ctx.db, user.id, user.mfaPendingSecretEncrypted, verification.counter);
+  await activateAdminMfa(ctx.db, user.id, user.mfaPendingSecretEncrypted);
   await audit(ctx, {
     action: 'MFA_ENROLLED',
     actorUserId: user.id,

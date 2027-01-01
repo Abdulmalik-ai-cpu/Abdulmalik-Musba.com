@@ -9,6 +9,7 @@ import {
   type SiteSetting,
 } from '@portfolio/database';
 import type { SiteSection } from '@portfolio/domain';
+import { cache } from 'react';
 import { cachedPublic } from '@/lib/public-cache';
 import { analyticsEnabled } from '@/lib/integrations';
 import { isSectionEnabled, loadSectionSwitches } from '@/lib/public-content';
@@ -69,42 +70,47 @@ const loadSettings = cachedPublic(['public-settings'], async (): Promise<SiteSet
  * that is not published (§107).
  *
  * Navigation and settings load independently: a missing settings row must not hide real menus.
+ *
+ * The shell is read by the layout, the metadata export and pages that need the site name, so it
+ * carries two cache layers: `cachedPublic` across requests, `cache` inside a single render.
  */
-export const loadPublicShell = cachedPublic(['public-shell'], async (): Promise<PublicShell> => {
-  const env = getServerEnv();
-  const [navigation, settings, switches, analytics] = await Promise.all([
-    loadNavigation(),
-    loadSettings(),
-    loadSectionSwitches(),
-    analyticsEnabled(),
-  ]);
+export const loadPublicShell = cache(
+  cachedPublic(['public-shell'], async (): Promise<PublicShell> => {
+    const env = getServerEnv();
+    const [navigation, settings, switches, analytics] = await Promise.all([
+      loadNavigation(),
+      loadSettings(),
+      loadSectionSwitches(),
+      analyticsEnabled(),
+    ]);
 
-  const enabled = (section: SiteSection) => isSectionEnabled(switches, section);
+    const enabled = (section: SiteSection) => isSectionEnabled(switches, section);
 
-  return {
-    connected: settings !== null,
-    siteName: settings?.siteName ?? env.SITE_NAME,
-    tagline: settings?.tagline ?? null,
-    description: settings?.description ?? null,
-    logoMediaId: settings?.logoMediaId ?? null,
-    faviconMediaId: settings?.faviconMediaId ?? null,
-    shareMediaId: settings?.shareMediaId ?? null,
-    navigation: filterEnabledNavigation(navigation.primary, enabled),
-    footer: {
-      quick: filterEnabledNavigation(navigation.footerQuick, enabled),
-      legal: filterEnabledNavigation(navigation.footerLegal, enabled),
-      contact: filterEnabledNavigation(navigation.footerContact, enabled),
-      social: filterEnabledNavigation(navigation.footerSocial, enabled),
-      copyrightText: settings?.copyrightText ?? null,
-      note: settings?.footerNote ?? null,
-      contactEmail: settings?.contactEmail ?? null,
-    },
-    maintenance: {
-      enabled: settings?.maintenanceMode ?? false,
-      message: settings?.maintenanceMessage ?? null,
-    },
-    themeAccent: settings?.themeAccent ?? null,
-    robotsPolicy: settings?.robotsPolicy ?? 'INDEX',
-    analyticsEnabled: analytics,
-  };
-});
+    return {
+      connected: settings !== null,
+      siteName: settings?.siteName ?? env.SITE_NAME,
+      tagline: settings?.tagline ?? null,
+      description: settings?.description ?? null,
+      logoMediaId: settings?.logoMediaId ?? null,
+      faviconMediaId: settings?.faviconMediaId ?? null,
+      shareMediaId: settings?.shareMediaId ?? null,
+      navigation: filterEnabledNavigation(navigation.primary, enabled),
+      footer: {
+        quick: filterEnabledNavigation(navigation.footerQuick, enabled),
+        legal: filterEnabledNavigation(navigation.footerLegal, enabled),
+        contact: filterEnabledNavigation(navigation.footerContact, enabled),
+        social: filterEnabledNavigation(navigation.footerSocial, enabled),
+        copyrightText: settings?.copyrightText ?? null,
+        note: settings?.footerNote ?? null,
+        contactEmail: settings?.contactEmail ?? null,
+      },
+      maintenance: {
+        enabled: settings?.maintenanceMode ?? false,
+        message: settings?.maintenanceMessage ?? null,
+      },
+      themeAccent: settings?.themeAccent ?? null,
+      robotsPolicy: settings?.robotsPolicy ?? 'INDEX',
+      analyticsEnabled: analytics,
+    };
+  }),
+);

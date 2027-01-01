@@ -14,13 +14,7 @@ const LABELS: Record<ContactStatus, string> = {
   SPAM: 'Spam',
 };
 
-export function ContactStatusForm({
-  id,
-  status,
-}: {
-  id: string;
-  status: ContactStatus;
-}) {
+export function ContactStatusForm({ id, status }: { id: string; status: ContactStatus }) {
   const router = useRouter();
   const [value, setValue] = useState<ContactStatus>(status);
   const [pending, setPending] = useState(false);

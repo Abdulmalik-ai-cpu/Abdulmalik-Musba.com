@@ -26,6 +26,14 @@ export async function POST(request: NextRequest): Promise<Response> {
   });
 
   if (result.status === 'invalid_challenge') return errorResponse(400, 'challenge_expired');
+  if (result.status === 'rate_limited') {
+    return errorResponse(
+      429,
+      'rate_limited',
+      { retryAfterSeconds: result.retryAfterSeconds },
+      { 'Retry-After': String(result.retryAfterSeconds) },
+    );
+  }
   if (result.status === 'invalid_code') return errorResponse(401, 'invalid_code');
 
   const response = jsonResponse({
