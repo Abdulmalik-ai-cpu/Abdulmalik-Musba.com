@@ -50,7 +50,12 @@ export function toPayload(
     if (field.type === 'boolean') {
       payload[field.name] = Boolean(raw);
     } else if (field.type === 'number') {
-      payload[field.name] = raw === '' || raw === null || raw === undefined ? null : Number(raw);
+      // An emptied number must leave the key out: the schemas express "unset" as `default(0)`,
+      // which undefined satisfies and an explicit null does not.
+      if (isEmpty) continue;
+      const numeric = Number(raw);
+      if (!Number.isFinite(numeric)) continue;
+      payload[field.name] = numeric;
     } else if (field.type === 'tags') {
       payload[field.name] = Array.isArray(raw)
         ? raw

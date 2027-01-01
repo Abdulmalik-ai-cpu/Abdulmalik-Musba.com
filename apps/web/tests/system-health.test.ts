@@ -27,6 +27,7 @@ describe('system health (§46)', () => {
     ]);
     expect(health.checks.map((detail) => detail.name)).toEqual(Object.keys(checks));
     expect(health.database.appliedMigrations).toBeGreaterThanOrEqual(13);
+    expect(health.database.ledgerPresent).toBe(true);
     expect(health.queues.dueScheduled).toBeGreaterThanOrEqual(0);
     expect(health.errors.recent).toBeGreaterThanOrEqual(0);
     expect(health.runtime.environment).toBeTruthy();

@@ -6,7 +6,9 @@ The owner can answer “is the site working?” from two places: `/api/health` f
 ## `/api/health`
 
 `GET /api/health` is public, uncached, and returns `200` only when the database is connected and
-every migration is applied. It returns `503` otherwise. It never includes a connection string,
+every migration in `database/migrations` is recorded in `schema_migrations`. It returns `503`
+otherwise, and `migrations.pending` says how many files are still outstanding (`null` when the
+running image carries no migration directory, in which case readiness falls back to the ledger). It never includes a connection string,
 a secret or a stack trace.
 
 ```json
@@ -27,10 +29,10 @@ a secret or a stack trace.
       "name": "database",
       "status": "ok",
       "durationMs": 12,
-      "detail": "Connected; 13 migrations applied."
+      "detail": "Connected; 14 migrations applied."
     }
   ],
-  "migrations": { "applied": 13 },
+  "migrations": { "applied": 14, "pending": 0 },
   "queues": { "dueScheduled": 0, "pendingWebhooks": 0, "failedDeliveries24h": 0 },
   "errors": { "recent": 0 },
   "runtime": { "environment": "production", "uptimeSeconds": 3600, "node": "v22.0.0" },
@@ -38,16 +40,16 @@ a secret or a stack trace.
 }
 ```
 
-| Check             | What is verified                                                          | Honest failure                                       |
-| ----------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `database`        | A real query, `schema_migrations` count and connection state              | `unavailable`; the route answers `503`               |
-| `application`     | The Node process is executing the request                                 | `unavailable`                                        |
-| `storage`         | The configured storage driver can stat/read the bucket                    | `unavailable`                                        |
-| `email`           | Adapter switch plus provider configuration                                | `not_configured` when off, `unavailable` when broken |
-| `integrations`    | Every enabled adapter is connected; disabled adapters are not failures    | `degraded` when an enabled adapter is broken         |
-| `analytics`       | The first-party adapter switch                                            | `not_configured` when off                            |
-| `background_jobs` | Due scheduled rows, queued webhooks and failed deliveries in the last 24h | `degraded` on failed deliveries                      |
-| `errors`          | Rows in `error_event` in the last 24h                                     | `degraded` when one exists                           |
+| Check             | What is verified                                                                               | Honest failure                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `database`        | A real query, the `schema_migrations` ledger against the migration files, and connection state | `unavailable`; the route answers `503`               |
+| `application`     | The Node process is executing the request                                                      | `unavailable`                                        |
+| `storage`         | The configured storage driver can stat/read the bucket                                         | `unavailable`                                        |
+| `email`           | Adapter switch plus provider configuration                                                     | `not_configured` when off, `unavailable` when broken |
+| `integrations`    | Every enabled adapter is connected; disabled adapters are not failures                         | `degraded` when an enabled adapter is broken         |
+| `analytics`       | The first-party adapter switch                                                                 | `not_configured` when off                            |
+| `background_jobs` | Due scheduled rows, queued webhooks and failed deliveries in the last 24h                      | `degraded` on failed deliveries                      |
+| `errors`          | Rows in `error_event` in the last 24h                                                          | `degraded` when one exists                           |
 
 `not_configured` is not an error: optional providers are off by choice. The master status is
 `unavailable` when the database is down, `degraded` when any probe is degraded or unavailable,
@@ -56,7 +58,9 @@ otherwise `ok`.
 ## `/admin/health`
 
 The portal page shows the same checks, durations, migration count, queue counts, recent error
-count and runtime. It is behind the Super Admin session and `ADMIN_AREA_ENABLED`; it does not
+count and runtime. Its System status panel names the outstanding work: `N migrations pending —
+run npm run db:migrate` when the ledger lags the repository, or `No migration ledger — run npm
+run db:migrate` when the database has never been migrated. It is behind the Super Admin session and `ADMIN_AREA_ENABLED`; it does not
 expose a public status page. The page is the owner-facing answer to §67.
 
 ## Error tracking

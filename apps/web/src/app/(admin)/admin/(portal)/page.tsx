@@ -243,7 +243,11 @@ export default async function DashboardPage() {
           </dd>
           <dt>Schema</dt>
           <dd className={health.schemaReady ? 'status-ok' : 'status-bad'}>
-            {health.schemaReady ? `${health.appliedMigrations} migrations applied` : 'Not migrated'}
+            {health.schemaReady
+              ? `${health.appliedMigrations} migrations applied`
+              : health.ledgerPresent
+                ? `${health.pendingMigrations ?? 'Some'} migrations pending — run npm run db:migrate`
+                : 'No migration ledger — run npm run db:migrate'}
           </dd>
           <dt>Media storage</dt>
           <dd className={storageReachable ? 'status-ok' : 'status-bad'}>

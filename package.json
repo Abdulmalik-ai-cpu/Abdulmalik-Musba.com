@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:baseline": "tsx scripts/db-baseline.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "db:status": "tsx scripts/db-status.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run security:check",
