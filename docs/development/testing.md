@@ -71,6 +71,9 @@ boundary. The separate `audit:browser` command supplies the mobile/accessibility
   overflow. It is a smoke audit, not a screenshot regression suite.
 - `seo.test.ts`, `crawl.test.ts` and `structured-data.test.ts` verify metadata, canonical URLs,
   robots and sitemap behaviour.
+- `group-e-acceptance.test.ts` calls the middleware and catch-all handlers directly to prove a
+  moved URL returns a real `301` (and a temporary move a `302`), and that search, portal and
+  preview responses carry `X-Robots-Tag: noindex, nofollow`.
 
 ## Audit
 

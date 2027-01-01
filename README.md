@@ -36,8 +36,8 @@ packages/config             Server configuration, section registry, navigation (
 packages/utilities          Period formatting, text and storage helpers
 packages/validation         Zod schemas mirroring the database rules (§103)
 packages/database           pg pool, migration runner, repositories (§60, §118)
-packages/security           scrypt, TOTP, tokens, AES-GCM, CSRF and origin guards, upload
-                            policy, and the authentication service (§34–§36, §112)
+packages/security           Supabase Auth adapter, legacy scrypt, TOTP, tokens, AES-GCM,
+                            CSRF and origin guards, upload policy, authentication service
 packages/integrations       email and webhook adapter contracts and providers (§30–§31, §44, §56)
 database/migrations         Ordered SQL migrations, the schema source of truth
 database/seeds              Empty by design; see its README
@@ -93,9 +93,10 @@ credential scan.
 | `TEST_DATABASE_URL`                    | tests       | Database name must contain `test`.                          |
 | `NEXT_PUBLIC_SITE_URL`                 | optional    | Canonical origin used for metadata.                         |
 | `SITE_NAME`                            | optional    | Fallback site name; real identity comes from DB.            |
-| `NEXT_PUBLIC_SUPABASE_URL`             | optional    | Storage base URL for public media.                          |
+| `NEXT_PUBLIC_SUPABASE_URL`             | optional    | Public Supabase project URL.                               |
+| `SUPABASE_URL`                         | for auth    | Server-only Supabase URL; falls back to the public URL.    |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | optional    | Public Supabase key; safe in browser code.                  |
-| `SUPABASE_SECRET_KEY`                  | optional    | Server-only Supabase key; never prefix with `NEXT_PUBLIC_`. |
+| `SUPABASE_SECRET_KEY`                  | for auth    | Server-only Supabase key; never prefix with `NEXT_PUBLIC_`. |
 | `ADMIN_AREA_ENABLED`                   | no          | Opens `/admin`; a signed-in session is still required.      |
 | `AUTH_ENCRYPTION_KEY`                  | for MFA     | 32 bytes, base64 or hex (`openssl rand -base64 32`).        |
 | `ADMIN_IDENTIFIER_SALT`                | recommended | Keys the hashes of admin emails and addresses.              |
@@ -277,10 +278,13 @@ domains and relationship edges are asserted by integration tests.
 
 ## Security posture at this stage
 
-- One administrator, created only by the CLI (`npm run auth:create-admin -- --email <address>`);
-  there is no HTTP endpoint that mints accounts, and no migration seeds one.
-- Passwords are scrypt-hashed; a second factor (TOTP) is required as soon as it is enrolled, with
-  the seed encrypted under `AUTH_ENCRYPTION_KEY`.
+- One administrator, created only by the CLI through Supabase Auth
+  (`npm run auth:create-admin -- --email <address>`); there is no HTTP endpoint that mints
+  accounts, and no migration seeds one. The CLI prints the SQL that links the Auth UUID to the
+  `SUPER_ADMIN` application row.
+- Supabase Auth owns new administrator passwords. Legacy local scrypt rows remain valid until the
+  owner links them to an Auth UUID. A second factor (TOTP) is required as soon as it is enrolled,
+  with the seed encrypted under `AUTH_ENCRYPTION_KEY`.
 - Sessions are rows in `admin_session`; the cookie carries an opaque token and the database keeps
   only its SHA-256 hash. Idle 30 minutes, absolute 720 minutes, both configurable.
 - Login attempts are throttled (five per email or address in fifteen minutes, ten consecutive

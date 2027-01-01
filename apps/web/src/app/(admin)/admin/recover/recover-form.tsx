@@ -7,6 +7,9 @@ const ERROR_COPY: Record<string, string> = {
   invalid_recovery_token: 'That recovery token is unknown, already used or expired.',
   weak_password: 'The new password does not meet the policy.',
   csrf_rejected: 'The request did not come from this site.',
+  auth_provider_unavailable: 'Supabase Auth is temporarily unavailable. Try again shortly.',
+  auth_provider_rejected: 'Supabase Auth rejected the server credential. Check the deployment.',
+  auth_provider_rate_limited: 'Supabase Auth is rate limiting requests. Wait before trying again.',
 };
 
 /**

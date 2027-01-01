@@ -1,6 +1,7 @@
 # 0002 — Authentication and session model (Group B)
 
-Status: accepted.
+Status: accepted; password storage and account creation are superseded in part by
+[0013](./0013-supabase-auth.md). TOTP, sessions, throttling, recovery and audit remain in force.
 
 ## Context
 
@@ -36,12 +37,12 @@ Both timestamps are written from the application clock. Using the database clock
 mean two clocks decide one policy, and the integration tests would have to bend time around
 `now()`.
 
-### Password hashing with scrypt at the current parameters
+### Password hashing with scrypt at the current parameters (legacy)
 
-scrypt (N=2^15, r=8, p=1) is in the Node standard library, so the deployment has no native build
-step and no extra dependency. The stored record carries its own parameters; verifying a hash
-written with weaker parameters succeeds and re-hashes. Argon2id would be preferable in isolation,
-but it needs a compiled dependency on every runtime that builds this app.
+This section records the Group B decision. New administrator passwords are owned by Supabase
+Auth under [0013](./0013-supabase-auth.md). Legacy rows still use scrypt (N=2^15, r=8, p=1) in
+the Node standard library until the owner links them to an Auth UUID. The stored record carries
+its own parameters; verifying a hash written with weaker parameters succeeds and re-hashes.
 
 ### TOTP, encrypted at rest, with replay protection
 

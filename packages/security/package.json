@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@portfolio/database": "*",
-    "@portfolio/utilities": "*"
+    "@portfolio/utilities": "*",
+    "@supabase/supabase-js": "^2.121.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

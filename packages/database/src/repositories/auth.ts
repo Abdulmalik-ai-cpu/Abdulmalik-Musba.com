@@ -20,7 +20,10 @@ export type LoginOutcome =
 export interface AdminUserRecord {
   id: string;
   email: string;
-  passwordHash: string;
+  /** Null once the row is authenticated by Supabase Auth. */
+  passwordHash: string | null;
+  /** Supabase Auth UUID; null for a legacy local account. */
+  authUserId: string | null;
   role: AdminRole;
   status: AdminStatus;
   mfaSecretEncrypted: string | null;
@@ -38,7 +41,8 @@ export interface AdminUserRecord {
 interface AdminUserRow extends QueryResultRow {
   id: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  authUserId: string | null;
   role: AdminRole;
   status: AdminStatus;
   mfaSecretEncrypted: string | null;
@@ -57,6 +61,7 @@ const ADMIN_COLUMNS = `
   id,
   email,
   password_hash as "passwordHash",
+  auth_user_id as "authUserId",
   role,
   status,
   mfa_secret_encrypted as "mfaSecretEncrypted",
@@ -104,13 +109,23 @@ export async function findAdminUserById(
 
 export async function createAdminUser(
   db: SqlExecutor,
-  input: { email: string; passwordHash: string; role?: AdminRole },
+  input: {
+    email: string;
+    passwordHash?: string | null;
+    authUserId?: string | null;
+    role?: AdminRole;
+  },
 ): Promise<AdminUserRecord> {
   const result = await db.query<AdminUserRow>(
-    `insert into admin_user (email, password_hash, role)
-     values ($1, $2, $3)
+    `insert into admin_user (email, password_hash, auth_user_id, role)
+     values ($1, $2, $3, $4)
      returning ${ADMIN_COLUMNS}`,
-    [input.email.trim().toLowerCase(), input.passwordHash, input.role ?? 'SUPER_ADMIN'],
+    [
+      input.email.trim().toLowerCase(),
+      input.passwordHash ?? null,
+      input.authUserId ?? null,
+      input.role ?? 'SUPER_ADMIN',
+    ],
   );
 
   const row = result.rows[0];
@@ -141,6 +156,19 @@ export async function updateAdminPassword(
             last_totp_counter = case when $3 then null else last_totp_counter end
       where id = $1`,
     [id, passwordHash, options.resetMfa ?? false],
+  );
+}
+
+/** Records a password change made in Supabase Auth without writing a local hash. */
+export async function recordAuthPasswordChange(db: SqlExecutor, id: string): Promise<void> {
+  await db.query(
+    `update admin_user
+        set password_hash = null,
+            password_changed_at = now(),
+            failed_login_count = 0,
+            locked_until = null
+      where id = $1`,
+    [id],
   );
 }
 
@@ -322,7 +350,7 @@ export async function findSessionWithUserByTokenHash(
         s.revoked_reason as "revokedReason",
         s.ip_hash as "ipHash",
         s.user_agent as "userAgent",
-        u.id, u.email, u.password_hash as "passwordHash", u.role, u.status,
+        u.id, u.email, u.password_hash as "passwordHash", u.auth_user_id as "authUserId", u.role, u.status,
         u.mfa_secret_encrypted as "mfaSecretEncrypted",
         u.mfa_enrolled_at as "mfaEnrolledAt",
         u.mfa_pending_secret_encrypted as "mfaPendingSecretEncrypted",
@@ -357,6 +385,7 @@ export async function findSessionWithUserByTokenHash(
       id: row.userId,
       email: row.email,
       passwordHash: row.passwordHash,
+      authUserId: row.authUserId,
       role: row.role,
       status: row.status,
       mfaSecretEncrypted: row.mfaSecretEncrypted,

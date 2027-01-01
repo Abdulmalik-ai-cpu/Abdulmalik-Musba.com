@@ -66,11 +66,12 @@ serialises them.
 
 `/search` sets `noindex, nofollow` through both metadata and the `X-Robots-Tag` header: every hit
 already has a canonical page, and indexing `?q=…` would mint an unbounded set of duplicates (§89).
+The same header marks the portal, previews and internal APIs.
 
 `sitemap.xml` and `robots.txt` are route handlers rendered per request, so a newly published record
 appears without a rebuild. `lib/crawl.ts` builds both as pure functions so the policy is testable:
 a URL is offered only when its section is enabled and its `seo_record` neither marks it NOINDEX nor
-canonicalises it elsewhere. Section pages carry the newest content date rather than "now" —
+canonicalises it elsewhere. Detail URLs follow the same section switch as their index page. Section pages carry the newest content date rather than "now" —
 claiming the whole site changed on every crawl is a lie crawlers learn to ignore. `robots.txt`
 refuses `/admin`, `/admin/`, `/preview`, `/api/` and `/search`, and refuses everything when the
 site switch is NOINDEX.
@@ -80,7 +81,8 @@ site switch is NOINDEX.
 `redirect` stores `from_path`, `to_path`, `kind` (`PERMANENT` | `TEMPORARY`), a hit count and a
 soft-delete flag. Rows are never edited away: the history of a URL is the point (§51). Renaming a
 slug in the portal records the old path automatically, so a moved record keeps working without the
-owner remembering to add a redirect.
+owner remembering to add a redirect. If a slug returns to an earlier name, the redirect away from
+that now-current path is deactivated so the ledger cannot form a loop.
 
 Paths are compared in one normalised form (`normalisePath` in `@portfolio/domain`): trimmed,
 lower-cased, one leading slash, no trailing slash. `/Projects/My-Thing/` and `/projects/my-thing`

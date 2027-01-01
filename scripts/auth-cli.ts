@@ -1,6 +1,11 @@
 import { getServerEnv } from '@portfolio/config';
 import { createPool } from '@portfolio/database';
-import { decodeEncryptionKey, type AuthServiceOptions } from '@portfolio/security';
+import {
+  createSupabaseAuthProvider,
+  decodeEncryptionKey,
+  type AuthServiceOptions,
+  type SupabaseAuthProvider,
+} from '@portfolio/security';
 import { randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 
@@ -66,6 +71,23 @@ export function createCliContext(): CliContext {
       issuer: env.SITE_NAME,
     },
   };
+}
+
+/** Builds the server-only Supabase Auth client without opening a PostgreSQL connection. */
+export function createSupabaseAuthContext(): SupabaseAuthProvider {
+  const env = getServerEnv();
+  const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
+
+  if (!url) {
+    console.error('SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) is not set.');
+    process.exit(1);
+  }
+  if (!env.SUPABASE_SECRET_KEY) {
+    console.error('SUPABASE_SECRET_KEY is not set. It must stay server-side.');
+    process.exit(1);
+  }
+
+  return createSupabaseAuthProvider({ url, secretKey: env.SUPABASE_SECRET_KEY });
 }
 
 /** A password the operator never has to invent; printed once and never stored in clear. */

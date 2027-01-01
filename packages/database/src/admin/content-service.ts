@@ -9,7 +9,7 @@ import {
   type ContentEntityKey,
 } from './content-config';
 import { recordAudit, type AuditAction } from '../repositories/audit';
-import { recordRedirect } from '../repositories/seo';
+import { deactivateRedirectsFrom, recordRedirect } from '../repositories/seo';
 
 /**
  * The CMS service (§12, §13, §14, §84-§87). Every mutation writes three things in one
@@ -427,6 +427,7 @@ async function recordMovedPath(
     reason: 'Slug changed; the old URL keeps working (§51)',
     createdBy: actor.userId,
   });
+  await deactivateRedirectsFrom(db, nextPath);
 }
 
 export async function updateContent(

@@ -15,6 +15,7 @@ import {
   listRecentLoginAttempts,
   recordAcceptedTotpCounter,
   recordAudit,
+  recordAuthPasswordChange,
   recordLoginAttempt,
   recordLoginFailure,
   recordLoginSuccess,
@@ -51,6 +52,7 @@ import {
 import { AdminPrincipal, type AdminRole } from '../policy';
 import { buildOtpauthUri, generateTotpSecret, verifyTotpCode } from '../totp';
 import { createOpaqueToken, hashIdentifier, hashToken, normalizeEmail } from '../tokens';
+import type { SupabaseAuthProvider } from '../supabase/admin';
 import { evaluateThrottle } from './throttle';
 
 /**
@@ -75,6 +77,8 @@ export interface AuthServiceOptions {
   policy?: Partial<AuthPolicy>;
   now?: () => Date;
   issuer?: string;
+  /** Server-only Supabase Auth adapter. Required for rows with an authUserId. */
+  supabaseAuth?: SupabaseAuthProvider | null;
 }
 
 export interface AuthRequestMeta {
@@ -125,6 +129,7 @@ interface Resolved {
   policy: AuthPolicy;
   now: () => Date;
   issuer: string;
+  supabaseAuth: SupabaseAuthProvider | null;
 }
 
 const IDENTIFIER_LIMIT = 320;
@@ -144,6 +149,7 @@ function resolveOptions(options: AuthServiceOptions): Resolved {
     },
     now: options.now ?? (() => new Date()),
     issuer: options.issuer ?? 'Personal Portfolio',
+    supabaseAuth: options.supabaseAuth ?? null,
   };
 }
 
@@ -167,6 +173,50 @@ let dummyHash: Promise<string> | null = null;
 function timingHash(): Promise<string> {
   dummyHash ??= hashPassword(createOpaqueToken(24));
   return dummyHash;
+}
+
+/**
+ * Verifies a password through the authority that owns it. Legacy rows keep the local scrypt path
+ * until the owner links them to Supabase Auth; linked rows never fall back to a local hash.
+ */
+async function verifyUserPassword(
+  ctx: Resolved,
+  user: AdminUserRecord,
+  password: string,
+): Promise<{ valid: boolean; needsRehash: boolean }> {
+  if (user.authUserId) {
+    if (!ctx.supabaseAuth) throw new SecurityNotConfiguredError('SUPABASE_SECRET_KEY');
+    const authenticated = await ctx.supabaseAuth.signInWithPassword({
+      email: user.email,
+      password,
+    });
+    if (!authenticated) return { valid: false, needsRehash: false };
+    if (authenticated.id !== user.authUserId) {
+      throw new SecurityError(
+        'Supabase Auth returned a different administrator identity',
+        'auth_identity_mismatch',
+        502,
+      );
+    }
+    return { valid: true, needsRehash: false };
+  }
+
+  if (!user.passwordHash) return { valid: false, needsRehash: false };
+  return verifyPassword(password, user.passwordHash);
+}
+
+async function updateUserPassword(
+  ctx: Resolved,
+  user: AdminUserRecord,
+  newPassword: string,
+): Promise<void> {
+  if (user.authUserId) {
+    if (!ctx.supabaseAuth) throw new SecurityNotConfiguredError('SUPABASE_SECRET_KEY');
+    await ctx.supabaseAuth.updatePassword(user.authUserId, newPassword);
+    await recordAuthPasswordChange(ctx.db, user.id);
+    return;
+  }
+  await updateAdminPassword(ctx.db, user.id, await hashPassword(newPassword));
 }
 
 async function audit(ctx: Resolved, entry: AuditEntryInput): Promise<void> {
@@ -269,7 +319,7 @@ export async function loginWithPassword(
     return { status: 'invalid_credentials' };
   }
 
-  const verification = await verifyPassword(input.password, user.passwordHash);
+  const verification = await verifyUserPassword(ctx, user, input.password);
 
   if (!verification.valid) {
     const failedLoginCount = user.failedLoginCount + 1;
@@ -515,14 +565,14 @@ export async function changePassword(
   const user = await findAdminUserById(ctx.db, session.principal.userId);
   if (!user) return { status: 'invalid_credentials' };
 
-  const verified = await verifyPassword(input.currentPassword, user.passwordHash);
+  const verified = await verifyUserPassword(ctx, user, input.currentPassword);
   if (!verified.valid) return { status: 'invalid_credentials' };
 
   const problems = checkPasswordPolicy(input.newPassword, { email: user.email });
   if (problems.length > 0) return { status: 'weak_password', problems };
 
   assertPasswordPolicy(input.newPassword, { email: user.email });
-  await updateAdminPassword(ctx.db, user.id, await hashPassword(input.newPassword));
+  await updateUserPassword(ctx, user, input.newPassword);
 
   const revoked = await revokeOtherAdminSessions(ctx.db, {
     userId: user.id,
@@ -637,7 +687,7 @@ export async function disableMfa(
   if (!user) return { status: 'invalid_credentials' };
   if (!user.mfaEnrolledAt) return { status: 'not_enrolled' };
 
-  const verified = await verifyPassword(input.password, user.passwordHash);
+  const verified = await verifyUserPassword(ctx, user, input.password);
   if (!verified.valid) return { status: 'invalid_credentials' };
 
   await updateAdminMfa(ctx.db, user.id, null);
@@ -712,7 +762,7 @@ export async function resetPasswordWithRecovery(
   const problems = checkPasswordPolicy(input.newPassword, { email: user.email });
   if (problems.length > 0) return { status: 'weak_password', problems };
 
-  await updateAdminPassword(ctx.db, user.id, await hashPassword(input.newPassword));
+  await updateUserPassword(ctx, user, input.newPassword);
 
   const revoked = await revokeOtherAdminSessions(ctx.db, {
     userId: user.id,
@@ -808,7 +858,10 @@ export async function revokeOtherSessions(
   return revoked;
 }
 
-/** Bootstrap of the single Super Admin (§6). Used by the owner-run CLI only. */
+/**
+ * Legacy local bootstrap used only by tests and pre-Supabase accounts. The owner-run CLI uses
+ * createSupabaseAdminUser instead and never connects to PostgreSQL during creation.
+ */
 export async function createSuperAdmin(
   options: AuthServiceOptions,
   input: { email: string; password: string },

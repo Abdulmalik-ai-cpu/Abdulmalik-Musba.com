@@ -75,7 +75,20 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', policy);
   response.headers.set('x-request-id', requestId);
+  if (isPrivateForCrawlers(request.nextUrl.pathname)) {
+    response.headers.set('x-robots-tag', 'noindex, nofollow');
+  }
   return response;
+}
+
+function isPrivateForCrawlers(pathname: string): boolean {
+  return (
+    pathname === '/search' ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/preview') ||
+    pathname === '/api' ||
+    pathname.startsWith('/api/')
+  );
 }
 
 function createNonce(): string {

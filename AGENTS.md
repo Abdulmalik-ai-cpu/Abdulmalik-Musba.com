@@ -42,13 +42,16 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
 ## Authentication and the admin portal (Group B)
 
 - One account, role `SUPER_ADMIN`, created only by the CLI:
-  `npm run auth:create-admin -- --email <address>` (prints a generated password once).
+  `npm run auth:create-admin -- --email <address>` (creates a Supabase Auth user, prints a
+  generated password once, and prints the SQL that links the Auth UUID to the `SUPER_ADMIN`
+  application row). The create command does not open a PostgreSQL connection.
 - Recovery and second-factor reset: `npm run auth:recover -- --email <address>` and
   `npm run auth:reset-mfa -- --email <address>`. There is no HTTP endpoint that mints tokens or
   accounts.
 - `AUTH_ENCRYPTION_KEY` (32 bytes, base64 or hex) is required before MFA enrolment; without it
   enrolment answers 503 instead of storing a seed in clear. `ADMIN_IDENTIFIER_SALT` keys the
-  hashes of emails and IP addresses.
+  hashes of emails and IP addresses. `SUPABASE_URL`/`SUPABASE_SECRET_KEY` are server-only and
+  required for Supabase-backed administrator login; legacy local accounts still work until linked.
 - Sessions are rows in `admin_session`; the cookie carries an opaque token and the database keeps
   only its SHA-256 hash. Idle 30 minutes, absolute 720 minutes, both configurable.
 - `packages/security/src/auth/service.ts` is the only place that writes sessions, the throttle
@@ -117,14 +120,16 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   publication card links to `/publications/<slug>`; its DOI, external URL and document stay as
   separate links on that page. Search hits use the same detail URLs.
 - Sitemap and robots policy are pure functions in `apps/web/src/lib/crawl.ts`; `app/sitemap.ts`
-  and `app/robots.ts` only feed them. A NOINDEX `seo_record` or a canonical override removes a URL
-  from the sitemap, and `/search` is never indexed.
+  and `app/robots.ts` only feed them. A NOINDEX `seo_record`, a canonical override or a disabled
+  section removes a URL from the sitemap, and `/search`, the portal and previews are never indexed
+  (metadata plus `X-Robots-Tag`).
 - URLs are part of the contract: use `publicPathForEntity` and `normalisePath` from
   `@portfolio/domain/urls` instead of writing paths by hand. A slug rename records a row in the
   `redirect` ledger. `middleware.ts` (Node runtime) answers a moved detail URL before the dynamic
   page claims it; `app/(public)/[...path]/route.ts` answers section and unknown paths. Both return
-  301 for `PERMANENT` and 302 for `TEMPORARY`. Do not move this to a page — `redirect()` and
-  `permanentRedirect()` emit 307/308, not the 301 the requirement names.
+  301 for `PERMANENT` and 302 for `TEMPORARY`. A slug that returns to an earlier name deactivates
+  the redirect away from the now-current path so the ledger cannot loop. Do not move this to a
+  page — `redirect()` and `permanentRedirect()` emit 307/308, not the 301 the requirement names.
 
 ## Contact, notifications, analytics and integrations (Group F)
 
@@ -177,7 +182,7 @@ sudo docker exec portfolio-db psql -U portfolio -d postgres \
   `not-configured` or `unavailable`, and `/api/health` is the authoritative 503 signal.
 - Supabase uses the current key names `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
   `SUPABASE_SECRET_KEY`; the retired `anon`/`service_role` names are not read. The secret key is
-  server-only. See `docs/operations/supabase-api-keys.md`.
+  server-only. See `docs/operations/supabase-api-keys.md` and `docs/operations/admin-bootstrap.md`.
 
 ## Conventions
 

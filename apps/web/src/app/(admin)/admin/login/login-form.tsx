@@ -14,7 +14,11 @@ const ERROR_COPY: Record<string, string> = {
   invalid_code: 'That code is not valid. Use the current code from your authenticator.',
   challenge_expired: 'The second-factor challenge expired. Start again.',
   csrf_rejected: 'The request did not come from this site.',
-  security_not_configured: 'Second-factor support is not configured on the server.',
+  security_not_configured: 'Authentication support is not configured on the server.',
+  auth_provider_unavailable: 'Supabase Auth is temporarily unavailable. Try again shortly.',
+  auth_provider_rejected: 'Supabase Auth rejected the server credential. Check the deployment.',
+  auth_provider_rate_limited: 'Supabase Auth is rate limiting requests. Wait before trying again.',
+  email_not_confirmed: 'The Supabase Auth email has not been confirmed.',
 };
 
 /** Two-step admin login (§34): password first, then the authenticator code when enrolled. */

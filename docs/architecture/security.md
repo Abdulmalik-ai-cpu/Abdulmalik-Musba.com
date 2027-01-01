@@ -1,7 +1,7 @@
 # Security architecture (Group B)
 
-Status: implemented in `packages/security`, `database/migrations/0008_security.sql` and the
-`/admin` + `/api/v1/admin` surfaces of `apps/web`.
+Status: implemented in `packages/security`, `database/migrations/0008_security.sql` and
+`0014_supabase_auth.sql`, and the `/admin` + `/api/v1/admin` surfaces of `apps/web`.
 
 ## Trust boundaries
 
@@ -12,24 +12,27 @@ Status: implemented in `packages/security`, `database/migrations/0008_security.s
 | Session → request | A cookie holds an opaque 256-bit token. The database stores its SHA-256 hash only.                                                                   |
 | Secrets → logs    | Emails and IP addresses are hashed with `ADMIN_IDENTIFIER_SALT` before they are written; audit metadata is redacted recursively.                     |
 | Visitor → inbox   | Contact input is validated, origin-checked, spam-checked and rate-limited before a private row is written; no public endpoint reads it back.         |
-| Site → provider   | Email and webhook providers sit behind adapters. Secrets stay in the environment; the database stores only the switch and the last delivery state.   |
+| Site → provider   | Supabase Auth owns administrator passwords; email and webhook providers sit behind adapters. Secrets stay server-side.                              |
 
 ## The single account
 
-There is one administrative identity, role `SUPER_ADMIN`. It is created only by the owner-run
-CLI, never by an HTTP endpoint and never seeded by a migration. A second account cannot be
-created through the application.
+There is one administrative identity, role `SUPER_ADMIN`. New accounts are created only by the
+owner-run CLI through the Supabase Auth Admin API, never by an HTTP endpoint and never seeded by
+a migration. The CLI emits a separate, idempotent SQL statement that links the Auth UUID to the
+`admin_user` role row. A second account cannot be created through the application.
 
 ## Login
 
 1. `POST /api/v1/admin/auth/login` checks the origin, then the throttle ledger, then the password.
-2. The password is verified with scrypt (N=2^15, r=8, p=1) against the stored parameters; a
-   successful verify with outdated parameters re-hashes transparently.
-3. An unknown email is still verified against a dummy hash, so response time does not reveal
+2. For a linked account, the password is verified by Supabase Auth using the server-only secret
+   key. Supabase Auth owns the password hash and the password-change operation.
+3. Legacy rows created before Supabase Auth keep the local scrypt verification path until the
+   owner links them with the provisioning SQL. Linked rows never fall back to a local hash.
+4. An unknown email is still verified against a dummy local hash, so response time does not reveal
    whether the account exists. The attempt is recorded as `UNKNOWN_EMAIL`.
-4. With a second factor enrolled, the response is `mfa_required` with a single-use challenge
-   token (5 minutes). The session cookie is issued only after a valid TOTP code.
-5. The session cookie is `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` in production, and
+5. With a second factor enrolled, the response is `mfa_required` with a single-use challenge
+   token (5 minutes). The application session cookie is issued only after a valid TOTP code.
+6. The session cookie is `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` in production, and
    expires with the absolute session limit.
 
 ## Session lifetime
@@ -95,7 +98,8 @@ anonymous entry point.
 1. The owner runs `npm run auth:recover -- --email <address>` on the server.
 2. A 256-bit token is printed once; only its hash is stored, with a 30-minute expiry.
 3. The token is typed at `/admin/recover` (never placed in a URL) together with a new password.
-4. The token is consumed atomically, so a second use fails, and every session is revoked.
+4. For a linked account, the new password is written through the Supabase Auth Admin API. The
+   token is consumed atomically, so a second use fails, and every session is revoked.
 
 ## Authorization
 
@@ -154,7 +158,8 @@ role later is a one-line change.
   purpose-built shape.
 - Administrative emails and IP addresses are stored as keyed hashes (HMAC-SHA-256).
 - The only place a password exists in clear is the request body of a login, change or reset; it
-  is never logged, stored or included in an audit entry.
+  is never logged, stored in an application table or included in an audit entry. Supabase Auth
+  owns the hash for linked accounts.
 - Contact messages are private rows. The public route never echoes them, and the admin API
   requires `contact.read` or `contact.write`. A raw visitor IP is never stored; the message and
   attempt ledger keep a salted hash only.
@@ -176,8 +181,10 @@ role later is a one-line change.
 | `ADMIN_SESSION_IDLE_MINUTES`           | no (30)     | Idle session lifetime                                  |
 | `ADMIN_AREA_ENABLED`                   | no (false)  | Whether `/admin` is reachable at all                   |
 | `NEXT_PUBLIC_SITE_URL`                 | recommended | Allowed origin and cookie `Secure` decision            |
+| `NEXT_PUBLIC_SUPABASE_URL`             | no          | Public Supabase project URL                            |
+| `SUPABASE_URL`                         | for auth    | Server-side Supabase URL; falls back to public URL     |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no          | Public Supabase key; safe to expose                    |
-| `SUPABASE_SECRET_KEY`                  | no          | Supabase secret key; server-only, never public         |
+| `SUPABASE_SECRET_KEY`                  | for auth    | Supabase secret key; server-only, never public         |
 | `RESEND_API_KEY`                       | no          | Email notification adapter provider key                |
 | `CONTACT_FROM_EMAIL`                   | no          | Verified sender for notification email                 |
 | `CONTACT_NOTIFICATION_EMAIL`           | no          | Owner inbox; falls back to the site contact email      |
@@ -191,17 +198,20 @@ role later is a one-line change.
 ## Operational commands
 
 ```bash
-npm run auth:create-admin -- --email owner@example.com   # prints a generated password once
+npm run auth:create-admin -- --email owner@example.com   # Supabase Auth + SQL output; no DB connection
 npm run auth:create-admin -- --email owner@example.com --password-stdin < secret.txt
 npm run auth:recover -- --email owner@example.com        # prints a single-use token
 npm run auth:reset-mfa -- --email owner@example.com      # clears a lost authenticator
 ```
 
+See [admin bootstrap](../operations/admin-bootstrap.md) for the production sequence and SQL
+provisioning step.
+
 ## Tests that hold this together
 
 - `packages/security/tests/*` — password policy, TOTP, tokens, crypto, CSRF, uploads, throttle,
-  and the full authentication service against a real database (25 cases, including sign-in
-  monitoring).
+  legacy authentication, Supabase Auth creation/provisioning, and the full authentication service
+  against a real database.
 - `apps/web/tests/admin-route-guards.test.ts` — reads the route tree and fails if an admin handler
   is added without a session/permission guard or an origin check.
 - `apps/web/tests/admin-api.test.ts` — drives the real route handlers: CSRF rejection, 401s,
