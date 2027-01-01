@@ -1,5 +1,10 @@
 import { getServerEnv } from '@portfolio/config';
-import { createPool, getAppliedMigrations, loadMigrations } from '@portfolio/database';
+import {
+  createPool,
+  getAppliedMigrations,
+  inspectMigrations,
+  loadMigrations,
+} from '@portfolio/database';
 
 const env = getServerEnv();
 
@@ -27,6 +32,27 @@ try {
   );
   if (unknown.length > 0) {
     console.log(`\nApplied but missing from the repository: ${unknown.join(', ')}`);
+  }
+
+  const unrecorded = available.filter((migration) => !applied.has(migration.version));
+  if (unrecorded.length > 0) {
+    const inspections = await inspectMigrations(pool, unrecorded);
+    const alreadyPresent = inspections.filter((inspection) => inspection.coverage === 'applied');
+    if (alreadyPresent.length > 0) {
+      console.log(
+        `\n${alreadyPresent.length} pending file(s) already exist in the database; their SQL was ` +
+          'applied outside the runner. Record them instead of replaying them:',
+      );
+      console.log('  npm run db:baseline            # review');
+      console.log('  npm run db:baseline -- --confirm');
+    }
+    const partial = inspections.filter((inspection) => inspection.coverage === 'partial');
+    if (partial.length > 0) {
+      console.log(
+        `\nPartially present: ${partial.map((inspection) => inspection.version).join(', ')} — ` +
+          'review these before migrating; npm run db:baseline explains what is missing.',
+      );
+    }
   }
 } finally {
   await pool.end();

@@ -74,7 +74,8 @@ credential scan.
 | `npm run typecheck`         | `tsc --noEmit` in every workspace                               |
 | `npm test`                  | Vitest unit and integration suites                              |
 | `npm run db:migrate`        | Apply pending migrations (transactional, checksummed)           |
-| `npm run db:status`         | List applied and pending migrations                             |
+| `npm run db:baseline`       | Record SQL that was applied by hand (`-- --confirm` to write)   |
+| `npm run db:status`         | List applied and pending migrations, and flag unrecorded SQL    |
 | `npm run db:reset`          | Drop and rebuild a `dev`/`test` database (`-- --yes` required)  |
 | `npm run ops:backup`        | Write a checksummed PostgreSQL dump, media archive and manifest |
 | `npm run ops:backup:verify` | Restore a dump into a disposable database and compare counts    |
@@ -93,8 +94,8 @@ credential scan.
 | `TEST_DATABASE_URL`                    | tests       | Database name must contain `test`.                          |
 | `NEXT_PUBLIC_SITE_URL`                 | optional    | Canonical origin used for metadata.                         |
 | `SITE_NAME`                            | optional    | Fallback site name; real identity comes from DB.            |
-| `NEXT_PUBLIC_SUPABASE_URL`             | optional    | Public Supabase project URL.                               |
-| `SUPABASE_URL`                         | for auth    | Server-only Supabase URL; falls back to the public URL.    |
+| `NEXT_PUBLIC_SUPABASE_URL`             | optional    | Public Supabase project URL.                                |
+| `SUPABASE_URL`                         | for auth    | Server-only Supabase URL; falls back to the public URL.     |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | optional    | Public Supabase key; safe in browser code.                  |
 | `SUPABASE_SECRET_KEY`                  | for auth    | Server-only Supabase key; never prefix with `NEXT_PUBLIC_`. |
 | `ADMIN_AREA_ENABLED`                   | no          | Opens `/admin`; a signed-in session is still required.      |

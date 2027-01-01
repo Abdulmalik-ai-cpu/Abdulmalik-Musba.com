@@ -81,7 +81,36 @@ npm run db:migrate
 ```
 
 The migration runner executes each file in a transaction and records a checksum. Never edit an
-applied migration; add a new one. A failed deployment rolls back the application version first,
+applied migration; add a new one.
+
+### A database whose SQL was pasted by hand
+
+Supabase's SQL editor is a fine way to create the schema once, but a database built that way has
+no `schema_migrations` ledger: `npm run db:migrate` replays `0001` over the existing types and
+fails with `42710 type "visibility" already exists`, and the dashboard reports pending migrations
+that are in fact present. Record what already exists instead of replaying it:
+
+```bash
+npm run db:status                # names the files whose objects already exist
+npm run db:baseline              # dry run: record / pending / blocked, per file
+npm run db:baseline -- --confirm # write the ledger rows for everything already present
+npm run db:migrate               # apply only what is genuinely missing
+```
+
+`db:baseline` reads each migration file for the objects it creates and drops, then compares that
+with the live schema. It only ever inserts bookkeeping rows, and it records a file only when every
+object it creates is present; objects a later file drops are not required. A file with no
+verifiable object (documentation only, such as `0007`) is recorded once a later migration is in
+place, because replaying it would fail wherever a later file removed what it comments on.
+
+If a file is only **partly** present the command writes nothing and names what is missing. That
+means the SQL was pasted from an older copy of the file or was cut off; apply the missing objects
+or drop the affected table and re-run `npm run db:migrate`, then baseline again. Use
+`-- --through 0011` to reconcile only the early files.
+
+A schema created from the retired Prisma model is a different case: its table names differ, so
+every SQL-first migration is still pending and applies cleanly, leaving the old tables unused.
+Drop them once the new site is serving. A failed deployment rolls back the application version first,
 then uses the pre-deploy backup if the schema change must be reversed. Forward-only migrations
 are the default; destructive SQL requires the owner’s explicit approval.
 
