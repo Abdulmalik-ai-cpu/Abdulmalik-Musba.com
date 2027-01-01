@@ -103,6 +103,18 @@ object it creates is present; objects a later file drops are not required. A fil
 verifiable object (documentation only, such as `0007`) is recorded once a later migration is in
 place, because replaying it would fail wherever a later file removed what it comments on.
 
+If no shell can reach the database, generate the same bookkeeping as SQL and paste it into the
+Supabase SQL editor:
+
+```bash
+npm run db:baseline -- --print-sql > baseline.sql
+```
+
+The script creates `schema_migrations` and then inserts one row per migration the schema already
+reflects, each guarded by the presence of every object that migration creates. It never creates,
+alters or drops a table. Run it, then reload `/admin`: files it could not confirm stay pending
+until `npm run db:migrate` applies them.
+
 If a file is only **partly** present the command writes nothing and names what is missing. That
 means the SQL was pasted from an older copy of the file or was cut off; apply the missing objects
 or drop the affected table and re-run `npm run db:migrate`, then baseline again. Use

@@ -5,6 +5,7 @@ import {
   getAppliedMigrations,
   inspectMigrations,
   loadMigrations,
+  renderBaselineSql,
   type MigrationInspection,
 } from '@portfolio/database';
 
@@ -16,8 +17,26 @@ import {
  */
 const args = process.argv.slice(2);
 const confirm = args.includes('--confirm');
+const printSql = args.includes('--print-sql');
 const throughIndex = args.indexOf('--through');
 const through = throughIndex >= 0 ? args[throughIndex + 1] : undefined;
+
+const selectFiles = async () => {
+  const files = (await loadMigrations()).filter(
+    (file) => through === undefined || file.version <= through,
+  );
+  if (files.length === 0) {
+    console.error(`No migration files matched --through ${through}.`);
+    process.exit(1);
+  }
+  return files;
+};
+
+// Offline mode for databases the owner can only reach through the Supabase SQL editor.
+if (printSql) {
+  process.stdout.write(renderBaselineSql(await selectFiles(), new Date().toISOString()));
+  process.exit(0);
+}
 
 const env = getServerEnv();
 
@@ -60,14 +79,7 @@ function describe(inspection: MigrationInspection): string {
 try {
   await ensureMigrationsTable(pool);
   const recorded = await getAppliedMigrations(pool);
-  const files = (await loadMigrations()).filter(
-    (file) => through === undefined || file.version <= through,
-  );
-
-  if (files.length === 0) {
-    console.error(`No migration files matched --through ${through}.`);
-    process.exit(1);
-  }
+  const files = await selectFiles();
 
   const inspections = await inspectMigrations(pool, files);
   const decisions = inspections.map((inspection, index) => ({
