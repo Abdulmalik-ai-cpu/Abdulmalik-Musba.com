@@ -7,6 +7,7 @@ import {
   getDefaultPool,
   getOperationalQueues,
   listIntegrations,
+  type DatabaseHealth,
   type OperationalQueues,
 } from '@portfolio/database';
 import type { IntegrationKind } from '@portfolio/domain';
@@ -25,11 +26,31 @@ export interface HealthCheck {
 export interface SystemHealth {
   status: 'ok' | 'degraded' | 'unavailable';
   checks: HealthCheck[];
-  database: { connected: boolean; schemaReady: boolean; appliedMigrations: number };
+  database: {
+    connected: boolean;
+    schemaReady: boolean;
+    ledgerPresent: boolean;
+    appliedMigrations: number;
+    pendingMigrations: number | null;
+  };
   queues: OperationalQueues;
   errors: { recent: number };
   runtime: { environment: string; uptimeSeconds: number; node: string };
   generatedAt: string;
+}
+
+/** Says which migration work is outstanding, so the message is actionable rather than a label. */
+function migrationDetail(health: DatabaseHealth): string {
+  if (!health.ledgerPresent) {
+    return 'Database is reachable but has no migration ledger. Run `npm run db:migrate`.';
+  }
+  if (health.pendingMigrations === null) {
+    return 'Database is reachable but not fully migrated. Run `npm run db:migrate`.';
+  }
+  if (health.pendingMigrations === 0) {
+    return 'The migration ledger is empty. Run `npm run db:migrate`.';
+  }
+  return `Database is reachable; ${health.pendingMigrations} migration(s) pending. Run \`npm run db:migrate\`.`;
 }
 
 async function measure(
@@ -73,14 +94,20 @@ export async function getSystemHealth(): Promise<SystemHealth> {
     db = null;
   }
 
-  let database = { connected: false, schemaReady: false, appliedMigrations: 0 };
+  let database: SystemHealth['database'] = {
+    connected: false,
+    schemaReady: false,
+    ledgerPresent: false,
+    appliedMigrations: 0,
+    pendingMigrations: null,
+  };
   const databaseCheck = db
     ? await measure('database', async () => {
         const health = await checkDatabaseHealth(db);
         database = health;
         if (!health.connected) return { status: 'unavailable', detail: 'Database is unreachable.' };
         if (!health.schemaReady) {
-          return { status: 'unavailable', detail: 'Database is reachable but not migrated.' };
+          return { status: 'unavailable', detail: migrationDetail(health) };
         }
         return {
           status: 'ok',

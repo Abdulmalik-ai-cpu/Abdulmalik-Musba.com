@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { SqlExecutor } from './sql';
@@ -29,11 +30,22 @@ export class MigrationDriftError extends Error {
 const MIGRATION_FILE_PATTERN = /^(?<version>\d{4})_(?<name>[a-z0-9_]+)\.sql$/;
 
 /**
- * Resolved from the repository root. This module runs in CLI and test processes only; the web
- * server never reads migration files, so bundlers never need to resolve this path.
+ * Finds `database/migrations` from the working directory upwards, because the CLI runs at the
+ * repository root while `next start` runs inside `apps/web` in the deployed image.
  */
+export function resolveMigrationsDir(startDir: string = process.cwd()): string {
+  let dir = path.resolve(startDir);
+  for (;;) {
+    const candidate = path.join(dir, 'database', 'migrations');
+    if (existsSync(candidate)) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) return path.join(path.resolve(startDir), 'database', 'migrations');
+    dir = parent;
+  }
+}
+
 export function defaultMigrationsDir(): string {
-  return process.env.MIGRATIONS_DIR ?? path.resolve(process.cwd(), 'database', 'migrations');
+  return process.env.MIGRATIONS_DIR ?? resolveMigrationsDir();
 }
 
 export async function loadMigrations(

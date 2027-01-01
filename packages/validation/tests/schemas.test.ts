@@ -8,6 +8,7 @@ import {
   personInputSchema,
   publicationInputSchema,
   roleInputSchema,
+  taxonomyTermInputSchema,
   timeAwareShape,
   visibilitySchema,
 } from '../src';
@@ -266,5 +267,35 @@ describe('mediaAssetInputSchema', () => {
 
   it('rejects a malformed MIME type', () => {
     expect(mediaAssetInputSchema.safeParse({ ...asset, mimeType: 'png' }).success).toBe(false);
+  });
+});
+
+describe('taxonomyTermInputSchema', () => {
+  it('accepts a tag with the schema defaults applied', () => {
+    const parsed = taxonomyTermInputSchema.parse({
+      kind: 'TAG',
+      name: 'Retrieval',
+      slug: 'retrieval',
+    });
+
+    expect(parsed).toMatchObject({ displayOrder: 0, isFeatured: false, parentId: null });
+  });
+
+  it('rejects a term without a vocabulary', () => {
+    expect(
+      taxonomyTermInputSchema.safeParse({ name: 'Retrieval', slug: 'retrieval' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a null display order so clients must leave the key out', () => {
+    const payload = { kind: 'TAG', name: 'Retrieval', slug: 'retrieval', displayOrder: null };
+
+    expect(taxonomyTermInputSchema.safeParse(payload).success).toBe(false);
+  });
+
+  it('rejects a slug that is not lower case and hyphenated', () => {
+    const payload = { kind: 'TAG', name: 'Machine Learning', slug: 'Machine Learning' };
+
+    expect(taxonomyTermInputSchema.safeParse(payload).success).toBe(false);
   });
 });

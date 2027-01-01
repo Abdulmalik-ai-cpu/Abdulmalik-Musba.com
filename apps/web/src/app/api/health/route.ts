@@ -22,7 +22,10 @@ export async function GET() {
         status: health.status,
         checks,
         details: health.checks,
-        migrations: { applied: health.database.appliedMigrations },
+        migrations: {
+          applied: health.database.appliedMigrations,
+          pending: health.database.pendingMigrations,
+        },
         queues: health.queues,
         errors: health.errors,
         runtime: health.runtime,

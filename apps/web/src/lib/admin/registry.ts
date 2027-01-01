@@ -568,6 +568,7 @@ export const entityUi: Record<ContentEntityKey, EntityUi> = {
         name: 'kind',
         label: 'Vocabulary',
         type: 'select',
+        required: true,
         options: taxonomyKindValues,
         help: 'Each vocabulary has its own slug namespace',
       },
