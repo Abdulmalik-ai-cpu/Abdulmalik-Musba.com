@@ -155,6 +155,16 @@ export async function recordRedirect(db: SqlExecutor, input: RedirectInput): Pro
   );
 }
 
+/** The path that is current again must not keep an older redirect pointing away from it. */
+export async function deactivateRedirectsFrom(db: SqlExecutor, path: string): Promise<void> {
+  await db.query(
+    `update redirect
+        set is_active = false
+      where from_path = $1 and is_active and deleted_at is null`,
+    [path],
+  );
+}
+
 export interface ContentSitemapRow {
   path: string;
   lastModified: string;

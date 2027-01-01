@@ -51,6 +51,22 @@ describe('sitemap (§26)', () => {
     expect(urls.map((url) => url.url)).toEqual(['/', '/about']);
   });
 
+  it('drops detail URLs whose section is switched off', () => {
+    const urls = buildSitemap({
+      origin: null,
+      isEnabled: (section) => section !== 'PROJECTS',
+      content: [
+        { path: '/projects/hidden', lastModified: NOW, priority: 0.7 },
+        { path: '/pages/custom', lastModified: NOW, priority: 0.6 },
+      ],
+      seoRecords: [],
+    });
+
+    const paths = urls.map((url) => url.url);
+    expect(paths).not.toContain('/projects/hidden');
+    expect(paths).toContain('/pages/custom');
+  });
+
   it('lists published detail URLs with their own last-modified date', () => {
     const urls = buildSitemap({
       origin: 'https://example.test',

@@ -99,8 +99,16 @@ describe('public search (§17)', () => {
       'research_project',
       fixtures.researchProject({ title: 'Retrieval Study' }),
     );
-    await insertRow(pool, 'experience', fixtures.experience(organizationId));
-    await insertRow(pool, 'education', fixtures.education(organizationId));
+    await insertRow(
+      pool,
+      'experience',
+      fixtures.experience(organizationId, { role_title: 'Retrieval Engineer' }),
+    );
+    await insertRow(
+      pool,
+      'education',
+      fixtures.education(organizationId, { degree_name: 'Retrieval Science' }),
+    );
     await insertRow(pool, 'achievement', fixtures.achievement({ title: 'Retrieval Award' }));
     await insertRow(pool, 'skill', fixtures.skill({ name: 'Retrieval Tuning' }));
     await insertRow(
@@ -114,7 +122,15 @@ describe('public search (§17)', () => {
     );
 
     expect(new Set(kinds)).toEqual(
-      new Set(['PUBLICATION', 'ARTICLE', 'RESEARCH_PROJECT', 'ACHIEVEMENT', 'SKILL']),
+      new Set([
+        'PUBLICATION',
+        'ARTICLE',
+        'RESEARCH_PROJECT',
+        'EXPERIENCE',
+        'EDUCATION',
+        'ACHIEVEMENT',
+        'SKILL',
+      ]),
     );
     expect(kinds).not.toContain('PROJECT');
   });

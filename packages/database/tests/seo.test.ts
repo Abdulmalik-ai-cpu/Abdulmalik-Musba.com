@@ -106,6 +106,23 @@ describe('redirect ledger (§51)', () => {
     expect(redirects).toEqual([]);
   });
 
+  it('keeps the current path live when a slug moves back to an earlier name', async () => {
+    const projectId = await insertRow(
+      pool,
+      'project',
+      fixtures.project({ title: 'Returning', slug: 'first-name' }),
+    );
+
+    await updateContent(pool, 'project', projectId, { slug: 'second-name' }, actor);
+    await updateContent(pool, 'project', projectId, { slug: 'first-name' }, actor);
+
+    expect(await resolveRedirect(pool, '/projects/first-name')).toBeNull();
+    expect(await resolveRedirect(pool, '/projects/second-name')).toEqual({
+      toPath: '/projects/first-name',
+      kind: 'PERMANENT',
+    });
+  });
+
   it('replaces the destination when the same path moves twice', async () => {
     const projectId = await insertRow(
       pool,

@@ -52,10 +52,15 @@ export function buildSitemap(input: BuildSitemapInput): SitemapUrl[] {
 
   const allowed = (path: string) => {
     const record = overrides.get(path);
-    return (
-      !record ||
-      (record.robotsPolicy !== 'NOINDEX' && !record.canonicalOverride?.trim())
+    return !record || (record.robotsPolicy !== 'NOINDEX' && !record.canonicalOverride?.trim());
+  };
+
+  const sectionForPath = (path: string): SiteSection | null => {
+    const route = staticRoutes.find(
+      (candidate) =>
+        candidate.section && (path === candidate.path || path.startsWith(`${candidate.path}/`)),
     );
+    return route?.section ?? null;
   };
 
   // A section page changes when its newest record does; claiming "just now" on every crawl
@@ -79,6 +84,8 @@ export function buildSitemap(input: BuildSitemapInput): SitemapUrl[] {
   }
 
   for (const row of input.content) {
+    const section = sectionForPath(row.path);
+    if (section && !input.isEnabled(section)) continue;
     if (!allowed(row.path)) continue;
     urls.push({
       url: absolute(row.path),
