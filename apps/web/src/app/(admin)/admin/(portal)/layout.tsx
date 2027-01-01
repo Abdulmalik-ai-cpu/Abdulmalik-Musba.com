@@ -8,6 +8,19 @@ import { SignOutButton } from './sign-out-button';
 export const dynamic = 'force-dynamic';
 
 /**
+ * The portal puts more than twenty links on screen. Each one Next.js prefetches renders a dynamic
+ * page and validates the session, so the queue for links nobody clicked delayed the one they did.
+ * Navigation still feels instant because the route group has a `loading.tsx` boundary.
+ */
+function PortalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} prefetch={false}>
+      {children}
+    </Link>
+  );
+}
+
+/**
  * The authenticated shell of the Super Admin Portal (§32, §33). Every page below this layout
  * depends on a validated server-side session; there is no client-side gate to bypass.
  */
@@ -23,14 +36,14 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
           {session.mfaEnabled ? ' · second factor active' : ' · second factor not enrolled'}
         </p>
         <nav className="admin-nav" aria-label="Super Admin shortcuts">
-          <Link href="/admin">Dashboard</Link>
-          <Link href="/admin/messages">Messages</Link>
-          <Link href="/admin/media">Media</Link>
-          <Link href="/admin/profile">Profile</Link>
-          <Link href="/admin/analytics">Analytics</Link>
-          <Link href="/admin/security">Security</Link>
-          <Link href="/admin/health">System health</Link>
-          <Link href="/admin/audit">Audit log</Link>
+          <PortalLink href="/admin">Dashboard</PortalLink>
+          <PortalLink href="/admin/messages">Messages</PortalLink>
+          <PortalLink href="/admin/media">Media</PortalLink>
+          <PortalLink href="/admin/profile">Profile</PortalLink>
+          <PortalLink href="/admin/analytics">Analytics</PortalLink>
+          <PortalLink href="/admin/security">Security</PortalLink>
+          <PortalLink href="/admin/health">System health</PortalLink>
+          <PortalLink href="/admin/audit">Audit log</PortalLink>
           <Link href="/" target="_blank" rel="noreferrer">
             View public site
           </Link>
@@ -46,7 +59,9 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
               {contentMenuGroups.flatMap((group) =>
                 group.entities.map((entity) => (
                   <li key={entity}>
-                    <Link href={`/admin/content/${entity}`}>{entityUi[entity].plural}</Link>
+                    <PortalLink href={`/admin/content/${entity}`}>
+                      {entityUi[entity].plural}
+                    </PortalLink>
                   </li>
                 )),
               )}
@@ -57,16 +72,16 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <h2>Library</h2>
             <ul className="portal-menu">
               <li>
-                <Link href="/admin/media">Media library</Link>
+                <PortalLink href="/admin/media">Media library</PortalLink>
               </li>
               <li>
-                <Link href="/admin/content/document">Documents</Link>
+                <PortalLink href="/admin/content/document">Documents</PortalLink>
               </li>
               <li>
-                <Link href="/admin/content/navigation_item">Navigation</Link>
+                <PortalLink href="/admin/content/navigation_item">Navigation</PortalLink>
               </li>
               <li>
-                <Link href="/admin/profile">Profile and biography</Link>
+                <PortalLink href="/admin/profile">Profile and biography</PortalLink>
               </li>
             </ul>
           </nav>
@@ -75,13 +90,13 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <h2>Appearance</h2>
             <ul className="portal-menu">
               <li>
-                <Link href="/admin/homepage">Homepage</Link>
+                <PortalLink href="/admin/homepage">Homepage</PortalLink>
               </li>
               <li>
-                <Link href="/admin/footer">Footer</Link>
+                <PortalLink href="/admin/footer">Footer</PortalLink>
               </li>
               <li>
-                <Link href="/admin/settings">Settings and theme</Link>
+                <PortalLink href="/admin/settings">Settings and theme</PortalLink>
               </li>
             </ul>
           </nav>
@@ -90,10 +105,10 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <h2>Messages</h2>
             <ul className="portal-menu">
               <li>
-                <Link href="/admin/messages">Contact inbox</Link>
+                <PortalLink href="/admin/messages">Contact inbox</PortalLink>
               </li>
               <li>
-                <Link href="/admin/notifications">Notifications</Link>
+                <PortalLink href="/admin/notifications">Notifications</PortalLink>
               </li>
             </ul>
           </nav>
@@ -102,10 +117,10 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <h2>Insights</h2>
             <ul className="portal-menu">
               <li>
-                <Link href="/admin/analytics">Analytics</Link>
+                <PortalLink href="/admin/analytics">Analytics</PortalLink>
               </li>
               <li>
-                <Link href="/admin/integrations">Integrations</Link>
+                <PortalLink href="/admin/integrations">Integrations</PortalLink>
               </li>
             </ul>
           </nav>
@@ -114,19 +129,19 @@ export default async function AdminPortalLayout({ children }: { children: ReactN
             <h2>System</h2>
             <ul className="portal-menu">
               <li>
-                <Link href="/admin/security">Security</Link>
+                <PortalLink href="/admin/security">Security</PortalLink>
               </li>
               <li>
-                <Link href="/admin/health">System health</Link>
+                <PortalLink href="/admin/health">System health</PortalLink>
               </li>
               <li>
-                <Link href="/admin/export">Content export</Link>
+                <PortalLink href="/admin/export">Content export</PortalLink>
               </li>
               <li>
-                <Link href="/admin/private-data">Private data</Link>
+                <PortalLink href="/admin/private-data">Private data</PortalLink>
               </li>
               <li>
-                <Link href="/admin/audit">Audit log</Link>
+                <PortalLink href="/admin/audit">Audit log</PortalLink>
               </li>
             </ul>
           </nav>

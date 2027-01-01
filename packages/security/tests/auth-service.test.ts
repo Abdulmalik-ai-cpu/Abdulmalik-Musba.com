@@ -312,6 +312,89 @@ describe('second factor', () => {
       (await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD })).status,
     ).toBe('authenticated');
   });
+
+  it('accepts the enrolment code for a sign-in in the same window', async () => {
+    const secret = await enrol();
+
+    const login = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    if (login.status !== 'mfa_required') throw new Error('expected a challenge');
+
+    const code = totpCode(secret, Math.floor(clock.getTime() / 1000));
+    const done = await auth.completeMfaChallenge(options(), {
+      challengeToken: login.challengeToken,
+      code,
+    });
+
+    expect(done.status).toBe('authenticated');
+  });
+
+  it('keeps the challenge usable after a rejected code', async () => {
+    const secret = await enrol();
+    advance(1);
+
+    const login = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    if (login.status !== 'mfa_required') throw new Error('expected a challenge');
+
+    expect(
+      await auth.completeMfaChallenge(options(), {
+        challengeToken: login.challengeToken,
+        code: '000000',
+      }),
+    ).toEqual({ status: 'invalid_code' });
+
+    const code = totpCode(secret, Math.floor(clock.getTime() / 1000));
+    const done = await auth.completeMfaChallenge(options(), {
+      challengeToken: login.challengeToken,
+      code,
+    });
+
+    expect(done.status).toBe('authenticated');
+  });
+
+  it('throttles repeated code failures and still keeps the account closed', async () => {
+    await enrol();
+    advance(1);
+
+    const login = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    if (login.status !== 'mfa_required') throw new Error('expected a challenge');
+
+    const attempts: string[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      const result = await auth.completeMfaChallenge(options(), {
+        challengeToken: login.challengeToken,
+        code: '000000',
+      });
+      attempts.push(result.status);
+    }
+
+    expect(attempts.slice(0, 5)).toEqual(Array.from({ length: 5 }, () => 'invalid_code'));
+    expect(attempts[5]).toBe('rate_limited');
+  });
+
+  it('accepts a code from the previous step but not from far outside the window', async () => {
+    const secret = await enrol();
+    advance(1);
+
+    const previousStep = totpCode(secret, Math.floor(clock.getTime() / 1000) - 30);
+
+    const login = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    if (login.status !== 'mfa_required') throw new Error('expected a challenge');
+
+    const done = await auth.completeMfaChallenge(options(), {
+      challengeToken: login.challengeToken,
+      code: previousStep,
+    });
+    expect(done.status).toBe('authenticated');
+
+    advance(1);
+    const stale = totpCode(secret, Math.floor(clock.getTime() / 1000) - 90);
+    const next = await auth.loginWithPassword(options(), { email: EMAIL, password: PASSWORD });
+    if (next.status !== 'mfa_required') throw new Error('expected a challenge');
+
+    expect(
+      await auth.completeMfaChallenge(options(), { challengeToken: next.challengeToken, code: stale }),
+    ).toEqual({ status: 'invalid_code' });
+  });
 });
 
 describe('password change and recovery', () => {

@@ -200,21 +200,25 @@ export async function setAdminPendingMfa(
   ]);
 }
 
-/** Promotes the pending secret to the active second factor after a code verifies. */
+/** Promotes the pending secret to the active second factor after a code verifies.
+ *
+ *  The used counter stays at null: the code that confirmed enrolment has not authenticated anyone,
+ *  and a strict single-use rule here would refuse that same code when the owner signs in seconds
+ *  later, while their authenticator is still showing it.
+ */
 export async function activateAdminMfa(
   db: SqlExecutor,
   id: string,
   secretEncrypted: string,
-  counter: number,
 ): Promise<void> {
   await db.query(
     `update admin_user
         set mfa_secret_encrypted = $2,
             mfa_enrolled_at = now(),
             mfa_pending_secret_encrypted = null,
-            last_totp_counter = $3
+            last_totp_counter = null
       where id = $1`,
-    [id, secretEncrypted, counter],
+    [id, secretEncrypted],
   );
 }
 
@@ -497,6 +501,25 @@ export async function consumeLoginChallenge(
     [tokenHash, at],
   );
   return result.rows[0] ?? null;
+}
+
+/**
+ * Returns an unexpired challenge after a rejected code, so a typo does not force the password step
+ * again. Only the claim this request made is released, so a challenge that another request already
+ * completed — or one that expired meanwhile — stays closed.
+ */
+export async function releaseLoginChallenge(
+  db: SqlExecutor,
+  tokenHash: string,
+  claimedAt: Date,
+): Promise<boolean> {
+  const result = await db.query(
+    `update admin_login_challenge
+        set used_at = null
+      where token_hash = $1 and used_at = $2 and expires_at > $2`,
+    [tokenHash, claimedAt],
+  );
+  return (result.rowCount ?? 0) > 0;
 }
 
 export async function recordLoginAttempt(

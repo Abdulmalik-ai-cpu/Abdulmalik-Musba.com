@@ -20,6 +20,7 @@
   --color-accent: #780afa;
   --color-accent-soft: #f3e9ff;
   --color-scrim: #f9fafd;
+  --color-danger: #a11616;
 
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -332,12 +333,54 @@ a:hover {
 }
 
 .auth-card {
-  max-width: 32rem;
+  max-width: 26rem;
   margin: var(--space-xl) auto;
   padding: var(--space-l);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
   border-radius: var(--radius-m);
+  box-shadow:
+    0 1px 2px rgb(11 23 48 / 6%),
+    0 12px 32px -24px rgb(11 23 48 / 45%);
+}
+
+.auth-card__eyebrow {
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.auth-card__title {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--step-2);
+  line-height: 1.15;
+}
+
+.auth-card__intro {
+  margin: 0 0 var(--space-m);
+  max-width: var(--measure);
+  color: var(--color-muted);
+}
+
+.auth-card__footer {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-block-start: var(--space-m);
+  padding-block-start: var(--space-m);
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-card__footer p {
+  margin: 0;
+}
+
+.form--auth .button {
+  inline-size: 100%;
+  padding-block: var(--space-s);
 }
 
 .form {
@@ -382,6 +425,96 @@ a:hover {
   text-decoration: none;
 }
 
+.field__input-wrap {
+  position: relative;
+  display: flex;
+}
+
+.field__input-wrap input {
+  inline-size: 100%;
+  /* Leaves room for the visibility control inside the field. */
+  padding-inline-end: 2.75rem;
+}
+
+.field__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.field__toggle:hover:not([disabled]) {
+  color: var(--color-navy);
+}
+
+.field__toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.field__toggle[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Six-box authenticator entry (§34). Sized so the digits stay legible beside the password step. */
+.otp {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.otp__legend {
+  padding: 0;
+  margin-block-end: var(--space-2xs);
+  font-weight: 600;
+}
+
+.otp__boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.otp__box {
+  font: inherit;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  min-block-size: 3.25rem;
+  padding-block: var(--space-xs);
+  padding-inline: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.otp__box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-focus);
+}
+
+.otp__box[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.otp__box[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .button--quiet {
   background: var(--color-surface);
   color: var(--color-navy);
@@ -391,6 +524,48 @@ a:hover {
 .button[disabled] {
   opacity: 0.6;
   cursor: progress;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-border) 0%,
+    var(--color-scrim) 50%,
+    var(--color-border) 100%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--radius-s);
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+.skeleton--title {
+  block-size: 1.75rem;
+  inline-size: min(18rem, 60%);
+}
+
+.skeleton--line {
+  block-size: 0.85rem;
+  inline-size: min(38rem, 100%);
+}
+
+.skeleton--block {
+  block-size: 8rem;
+  inline-size: 100%;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 .notice {
@@ -406,8 +581,8 @@ a:hover {
 }
 
 .notice--bad {
-  border-color: #a11616;
-  color: #a11616;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .secret {
